@@ -1,5 +1,7 @@
 # Malaysia gold account prices
 
+**Chart:** https://sekpinn.github.io/malaysia-gold-account-prices/ (morning, afternoon or overnight runs; RM per gram or % above the cheapest account).
+
 A free, open log of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
 
 | Run (Malaysia time) | Session |
@@ -27,6 +29,22 @@ GitHub can start scheduled runs a few minutes to an hour late. `run_at_myt` reco
 | `quoted_at` | The price time as the source states it. A page can stay unchanged for days, so check this column |
 | `estimated` | `true` when rates.my marks the price as estimated |
 | `after_hours` | `true` for prices that are not daytime prices (see below) |
+
+## Use the data
+```python
+import pandas as pd
+
+url = "https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv"
+df = pd.read_csv(url, parse_dates=["run_at_myt"])
+
+# Morning buy price per account, one row per day (daytime prices only)
+am = df[(df.session == "am") & (df.estimated == False) & (df.after_hours == False)]
+am = am.sort_values("source").drop_duplicates(["run_at_myt", "key"])  # "official" sorts before "rates.my"
+daily = am.pivot_table(index=am.run_at_myt.dt.date, columns="key", values="bank_sells_rm_g", aggfunc="last")
+
+# % above the cheapest account each morning
+print(daily.div(daily.min(axis=1), axis=0).sub(1).mul(100).round(2))
+```
 
 ## Sources
 
