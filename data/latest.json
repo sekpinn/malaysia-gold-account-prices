@@ -1,5 +1,5 @@
 {
- "run_at_myt": "2026-12-07 02:33",
+ "run_at_myt": "2026-12-07 02:38",
  "session": "overnight",
  "quotes": [
   {
@@ -27,16 +27,28 @@
    "after_hours": "false"
   },
   {
-   "key": "bank-islam",
-   "provider": "Bank Islam",
-   "product": "Gold Account-i (BIGA-i)",
+   "key": "cimb-clicks-evening",
+   "provider": "CIMB",
+   "product": "eGIA (CIMB Clicks)",
    "source": "official",
-   "bank_sells_rm_g": "528.3600",
-   "bank_buys_rm_g": "503.7100",
-   "spread_pct": "4.665",
-   "quoted_at": "4 December 2026; 9:00am",
+   "bank_sells_rm_g": "519.6000",
+   "bank_buys_rm_g": "459.6000",
+   "spread_pct": "11.547",
+   "quoted_at": "5:10 pm, 4 Dec 2026, Friday",
    "estimated": "false",
-   "after_hours": "false"
+   "after_hours": "true"
+  },
+  {
+   "key": "cimb-branch-evening",
+   "provider": "CIMB",
+   "product": "GIA (Branch/OTC)",
+   "source": "official",
+   "bank_sells_rm_g": "519.8000",
+   "bank_buys_rm_g": "459.4000",
+   "spread_pct": "11.620",
+   "quoted_at": "5:10 pm, 4 Dec 2026, Friday",
+   "estimated": "false",
+   "after_hours": "true"
   },
   {
    "key": "bsn",
