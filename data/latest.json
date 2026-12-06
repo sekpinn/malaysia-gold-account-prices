@@ -1,5 +1,5 @@
 {
- "run_at_myt": "2026-12-07 02:32",
+ "run_at_myt": "2026-12-07 02:33",
  "session": "overnight",
  "quotes": [
   {
@@ -25,30 +25,6 @@
    "quoted_at": "07 December 2026 12:05 AM",
    "estimated": "false",
    "after_hours": "false"
-  },
-  {
-   "key": "cimb-clicks-evening",
-   "provider": "CIMB",
-   "product": "eGIA (CIMB Clicks)",
-   "source": "official",
-   "bank_sells_rm_g": "519.6000",
-   "bank_buys_rm_g": "459.6000",
-   "spread_pct": "11.547",
-   "quoted_at": "5:10 pm, 4 Dec 2026, Friday",
-   "estimated": "false",
-   "after_hours": "true"
-  },
-  {
-   "key": "cimb-branch-evening",
-   "provider": "CIMB",
-   "product": "GIA (Branch/OTC)",
-   "source": "official",
-   "bank_sells_rm_g": "519.8000",
-   "bank_buys_rm_g": "459.4000",
-   "spread_pct": "11.620",
-   "quoted_at": "5:10 pm, 4 Dec 2026, Friday",
-   "estimated": "false",
-   "after_hours": "true"
   },
   {
    "key": "bank-islam",
