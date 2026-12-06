@@ -1,0 +1,54 @@
+# Malaysia gold account prices
+
+A free, open log of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
+
+| Run (Malaysia time) | Session |
+|---|---|
+| about 10:07 | `am` |
+| about 15:07 | `afternoon` |
+| about 23:07 | `overnight` |
+
+GitHub can start scheduled runs a few minutes to an hour late. `run_at_myt` records when each run actually happened.
+
+## Data
+
+- `data/prices.csv` holds every run, one row per account per source.
+- `data/latest.json` holds the most recent run.
+
+| Column | Meaning |
+|---|---|
+| `run_at_myt` | When this log read the page (Malaysia time) |
+| `session` | `am` (06:00–11:59), `afternoon` (12:00–17:59) or `overnight` |
+| `key` | Stable id for the account, e.g. `uob`, `maybank-miga-i` |
+| `source` | `official` (the bank's own page) or `rates.my` (aggregator) |
+| `bank_sells_rm_g` | What a customer **pays to buy** 1 gram (RM) |
+| `bank_buys_rm_g` | What a customer **gets when selling** 1 gram (RM) |
+| `spread_pct` | (buy − sell) ÷ buy × 100 |
+| `quoted_at` | The price time as the source states it. A page can stay unchanged for days, so check this column |
+| `estimated` | `true` when rates.my marks the price as estimated |
+| `after_hours` | `true` for prices that are not daytime prices (see below) |
+
+## Sources
+
+| Account | Source |
+|---|---|
+| UOB Gold Savings Account | UOB's rates feed (`uob.com.my/wsm/stayinformed.do?path=gia`) |
+| Public Bank GIA | pbebank.com gold rates page |
+| CIMB Clicks / Branch | cimb.com.my gold rates page. It only shows the 5:10 pm price, so these rows are always `after_hours` |
+| Bank Islam BIGA-i | bankislam.com product page |
+| BSN MyGold Account-i | bsn.com.my product page |
+| UOB, CIMB, Maybank GIA and MIGA-i, Public Bank, RHB, BSN, Bank Islam, MBSB, Public Gold | rates.my gold page, which refreshes about every 30 minutes from 9am to 6pm |
+
+**After-hours rule:** CIMB's daytime spread is under RM10/g. A CIMB quote with a spread of RM10/g or more is evening pricing and is flagged `after_hours`.
+
+Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public price. Maybank's own page does not respond to scripts, so Maybank comes through rates.my.
+
+## Notes
+
+- Every price here is an indicative price as published. Banks say to check the live price in their app before trading.
+- This project is not affiliated with any bank and is not financial advice.
+- Run it yourself with `python scrape.py` (Python 3.10+, standard library only). Test with `python -m unittest discover -s tests`.
+- Optional: set the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to get a short summary in Telegram after each run.
+- GitHub pauses scheduled workflows in a repository with no activity for 60 days. If that happens, re-enable the workflow in the Actions tab.
+
+Licence: CC0 1.0 (public domain) for both the code and the data.

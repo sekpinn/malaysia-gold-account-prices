@@ -1,0 +1,78 @@
+"""Read every source once, append to data/prices.csv, write data/latest.json, optionally message Telegram.
+
+Exit code 1 only if no source could be read at all.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import logging
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from gold_log import fetch, parsers, report, telegram
+
+SOURCES = [
+    ("UOB", "https://www.uob.com.my/wsm/stayinformed.do?path=gia", parsers.parse_uob),
+    ("Public Bank", "https://www.pbebank.com/en/rates-charges/gold-investment-account/",
+     parsers.parse_public_bank),
+    ("CIMB (evening page)", "https://www.cimb.com.my/en/personal/help-support/rates-charges/"
+     "interest-rates-charges/interest-rates/gold-investment-account.html", parsers.parse_cimb),
+    ("Bank Islam", "https://www.bankislam.com/personal-banking/bank-islam-gold-account-biga-i/",
+     parsers.parse_bank_islam),
+    ("BSN", "https://www.bsn.com.my/page/BSNMyGoldAccount-i", parsers.parse_bsn),
+    ("rates.my", "https://rates.my/gold-prices", parsers.parse_ratesmy),
+]
+
+DATA = Path(__file__).resolve().parent / "data"
+log = logging.getLogger("scrape")
+
+
+def collect() -> tuple[list[parsers.Quote], list[str]]:
+    quotes: list[parsers.Quote] = []
+    failures: list[str] = []
+    for name, url, parse in SOURCES:
+        try:
+            got = parse(fetch.get(url))
+            quotes.extend(got)
+            log.info("%s: %d quote(s)", name, len(got))
+        except Exception as exc:  # one bad source must not stop the others; it is reported
+            failures.append(name)
+            log.warning("%s failed: %s", name, exc)
+    return quotes, failures
+
+
+def save(quotes: list[parsers.Quote], sess: str, stamp: str) -> None:
+    DATA.mkdir(exist_ok=True)
+    prices = DATA / "prices.csv"
+    new_file = not prices.exists()
+    with prices.open("a", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        if new_file:
+            writer.writerow(report.CSV_HEADER)
+        writer.writerows(report.csv_rows(quotes, sess, stamp))
+    latest = {"run_at_myt": stamp, "session": sess,
+              "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
+                         for row in report.csv_rows(quotes, sess, stamp)]}
+    (DATA / "latest.json").write_text(json.dumps(latest, indent=1), encoding="utf-8")
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    now = datetime.now(timezone.utc)
+    sess, stamp = report.session(now), now.astimezone(report.MYT).strftime("%Y-%m-%d %H:%M")
+    quotes, failures = collect()
+    if not quotes:
+        log.error("No source could be read")
+        telegram.send(f"Gold price log ({sess}): every source failed - check the GitHub Actions run.")
+        return 1
+    save(quotes, sess, stamp)
+    text = report.summary(quotes, sess, stamp, failures)
+    log.info("\n%s", text)
+    telegram.send(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
