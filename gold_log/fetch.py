@@ -1,41 +1,49 @@
-"""Network: download a page, with a curl fallback for servers that send an incomplete certificate chain."""
+"""Network: download a page.
+
+Some bank servers send an incomplete certificate chain (cimb.com.my omits its issuing CA).
+For those, retry with the missing public intermediates in certs/ added to the normal trust
+store. Verification stays on: the chain must still reach a trusted root.
+"""
 from __future__ import annotations
 
-import shutil
 import ssl
-import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
 TIMEOUT = 45
+CERTS = Path(__file__).resolve().parents[1] / "certs"
 
 
-def _urllib_get(url: str) -> str:
+def extra_intermediates_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    pems = sorted(CERTS.glob("*.pem"))
+    if not pems:
+        raise RuntimeError(f"no intermediate certificates in {CERTS}")
+    for pem in pems:
+        ctx.load_verify_locations(cafile=str(pem))
+    return ctx
+
+
+def _open(url: str, ctx: ssl.SSLContext | None) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,text/csv,*/*"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+    with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as resp:
         return resp.read().decode("utf-8", "replace")
 
 
-def _curl_get(url: str) -> str:
-    curl = shutil.which("curl")
-    if not curl:
-        raise RuntimeError("curl not available for fallback")
-    done = subprocess.run([curl, "-sSL", "--max-time", str(TIMEOUT), "-A", UA, url],
-                          capture_output=True, check=True, timeout=TIMEOUT + 10)
-    return done.stdout.decode("utf-8", "replace")
-
-
 def get(url: str, attempts: int = 3) -> str:
+    ctx: ssl.SSLContext | None = None
     last: Exception | None = None
     for n in range(attempts):
         try:
-            return _urllib_get(url)
+            return _open(url, ctx)
         except urllib.error.URLError as exc:
-            if isinstance(exc.reason, ssl.SSLCertVerificationError):
-                return _curl_get(url)
+            if isinstance(exc.reason, ssl.SSLCertVerificationError) and ctx is None:
+                ctx = extra_intermediates_context()
+                continue  # retry at once with the bundled intermediates
             last = exc
         except (TimeoutError, ConnectionError) as exc:
             last = exc

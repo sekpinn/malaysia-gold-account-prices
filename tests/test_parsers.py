@@ -106,6 +106,17 @@ class ParserTests(unittest.TestCase):
             parsers.parse_bsn(bad)
 
 
+class FetchTests(unittest.TestCase):
+    def test_bundled_intermediates_load_and_keep_verification_on(self) -> None:
+        import ssl
+
+        from gold_log import fetch
+
+        ctx = fetch.extra_intermediates_context()
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+
+
 class ReportTests(unittest.TestCase):
     def test_session_by_malaysia_hour(self) -> None:
         utc = timezone.utc

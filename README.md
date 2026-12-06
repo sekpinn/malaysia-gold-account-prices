@@ -45,6 +45,8 @@ Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public
 
 ## Notes
 
+- cimb.com.my sends an incomplete certificate chain. `certs/` holds the missing public intermediate (GlobalSign GCC R46 OV TLS CA 2025, from secure.globalsign.com). It is used only if normal verification fails, and the chain must still reach a trusted root.
+
 - Every price here is an indicative price as published. Banks say to check the live price in their app before trading.
 - This project is not affiliated with any bank and is not financial advice.
 - Run it yourself with `python scrape.py` (Python 3.10+, standard library only). Test with `python -m unittest discover -s tests`.
