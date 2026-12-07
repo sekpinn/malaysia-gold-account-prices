@@ -82,6 +82,14 @@ class ChooseTests(unittest.TestCase):
         self.assertEqual(self.status(rows, "bank-islam", "rates.my"), "used")
         self.assertEqual(self.status(rows, "maybank", "rates.my"), "stale")
 
+    def test_noon_written_as_12_am_is_read_as_noon(self) -> None:
+        # RHB's page showed "12:00:06 AM" at 12:28 pm on 7 Dec 2026; an hour later it showed "01:00:02 PM".
+        noon_run = datetime(2026, 12, 7, 12, 28)
+        rows = choose.judge([q("rhb", "official", 520.64, "12:00:06 AM, 07 DEC 2026")], noon_run, "am")
+        self.assertEqual(rows[0].when, datetime(2026, 12, 7, 12, 0))
+        night = choose.judge([q("rhb", "official", 520.64, "12:00:06 AM, 07 DEC 2026")], datetime(2026, 12, 7, 22, 4), "overnight")
+        self.assertEqual(night[0].when, datetime(2026, 12, 7, 0, 0))
+
     def test_estimates_are_never_used(self) -> None:
         rows = choose.judge([q("mbsb-bank", "rates.my", 533.63, "7 Dec 2026, 11:32 AM MYT", estimated=True)],
                             RUN, "am")

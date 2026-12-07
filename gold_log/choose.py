@@ -75,13 +75,21 @@ def is_fresh(when: datetime | None, run_local: datetime, sess: str) -> bool:
     return when.date() == slot_day(run_local, sess) or run_local - when <= timedelta(hours=6)
 
 
+def _noon_fix(when: datetime | None, text: str, run_local: datetime) -> datetime | None:
+    """Some pages write noon as "12:00 AM". Seen between noon and 2pm on the same day, it means noon."""
+    if (when and when.hour == 0 and re.search(r"\b12[:.]\d{2}(?::\d{2})?\s*A", text, re.I)
+            and when.date() == run_local.date() and 12 <= run_local.hour < 14):
+        return when.replace(hour=12)
+    return when
+
+
 def _differs(a: Quote, b: Quote) -> bool:
     return abs(a.bank_sells / b.bank_sells - 1) * 100 > AGREE_PCT
 
 
 def judge(quotes: list[Quote], run_local: datetime, sess: str) -> list[Judged]:
     """Give every quote a status; exactly one quote per account (at most) is "used"."""
-    when = {id(q): quoted_time(q.quoted_at) for q in quotes}
+    when = {id(q): _noon_fix(quoted_time(q.quoted_at), q.quoted_at, run_local) for q in quotes}
     official = {q.key: q for q in quotes if q.source == "official"}
     out: list[Judged] = []
     for q in quotes:
