@@ -67,6 +67,11 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     now = datetime.now(timezone.utc)
     sess, stamp = report.session(now), now.astimezone(report.MYT).strftime("%Y-%m-%d %H:%M")
+    if "--once-per-slot" in sys.argv and (DATA / "prices.csv").exists():
+        with (DATA / "prices.csv").open(encoding="utf-8", newline="") as fh:
+            if report.slot_logged(list(csv.DictReader(fh)), sess, now):
+                log.info("The %s slot is already logged; this backup run has nothing to do.", sess)
+                return 0
     quotes, failures = collect()
     if not quotes:
         log.error("No source could be read")

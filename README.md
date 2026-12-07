@@ -10,7 +10,7 @@ A free, open log of the gold prices that Malaysian banks publish for their gold 
 | about 4:00 pm | `afternoon` |
 | about 10:00 pm | `overnight` |
 
-GitHub can start scheduled runs a few minutes to an hour late. `run_at_myt` records when each run actually happened.
+GitHub can start scheduled runs late or occasionally skip one, so each slot has a backup run about 40 minutes later that does nothing if the main run already logged. `run_at_myt` records when each run actually happened.
 
 ## Data
 
@@ -69,6 +69,6 @@ Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public
 - This project is not affiliated with any bank and is not financial advice.
 - Run it yourself with `python scrape.py` (Python 3.10+, standard library only). Test with `python -m unittest discover -s tests`.
 - Optional: set the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to get a short summary in Telegram after each run.
-- GitHub pauses scheduled workflows in a repository with no activity for 60 days. If that happens, re-enable the workflow in the Actions tab.
+- GitHub pauses scheduled workflows in a repository with no activity for 60 days. The workflow re-enables itself on every run to prevent this; if it is ever paused anyway, re-enable it in the Actions tab.
 
 Licence: CC0 1.0 (public domain) for both the code and the data.

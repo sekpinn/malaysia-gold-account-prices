@@ -124,3 +124,28 @@ export function niceTicks(lo, hi, n = 5) {
   for (let v = Math.floor(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Each source writes its price time differently; show them all as "7 Dec, 9:30 am".
+// Returns the raw text unchanged if no date is found.
+export function priceTime(raw) {
+  const s = String(raw);
+  let day, mon, year;
+  const slash = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  const words = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);
+  if (slash) [day, mon, year] = [+slash[1], +slash[2], +slash[3]];
+  else if (words && MONTHS.includes(words[2][0].toUpperCase() + words[2].slice(1, 3).toLowerCase())) {
+    day = +words[1]; year = +words[3];
+    mon = MONTHS.indexOf(words[2][0].toUpperCase() + words[2].slice(1, 3).toLowerCase()) + 1;
+  } else return { text: s, day: null };
+  let text = `${day} ${MONTHS[mon - 1]}`;
+  const tm = s.match(/(\d{1,2})[:.](\d{2})\s*([ap]\.?m)?/i);
+  if (tm) {
+    let h = +tm[1];
+    const ap = tm[3] ? tm[3][0].toLowerCase() : (h >= 12 ? "p" : "a");
+    if (!tm[3]) h = h % 12 || 12;
+    text += `, ${h}:${tm[2]} ${ap}m`;
+  }
+  return { text, day: `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}` };
+}

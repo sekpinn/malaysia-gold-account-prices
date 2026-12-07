@@ -25,6 +25,19 @@ def session(run_at: datetime) -> str:
     return "overnight"
 
 
+def slot_logged(rows: list[dict], sess: str, now: datetime) -> bool:
+    """True if `sess` already has a row from the last 12 hours. Backup runs use this to do nothing
+    when the main run for their slot worked (12 h is shorter than the gap to the same slot next day)."""
+    local = now.astimezone(MYT).replace(tzinfo=None)
+    for row in reversed(rows):
+        at = datetime.strptime(row["run_at_myt"], "%Y-%m-%d %H:%M")
+        if (local - at).total_seconds() > 12 * 3600:
+            return False
+        if row["session"] == sess:
+            return True
+    return False
+
+
 def csv_rows(quotes: list[Quote], sess: str, stamp: str) -> list[list[str]]:
     return [
         [stamp, sess, q.key, q.provider, q.product, q.source, f"{q.bank_sells:.4f}",

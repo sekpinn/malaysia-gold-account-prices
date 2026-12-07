@@ -36,23 +36,22 @@
   <div class="bento" id="bento" aria-live="polite"></div>
 
   <section aria-labelledby="h-rank">
-    <div class="grid-2">
-      <div class="card">
-        <div class="sec-head"><div><h2 id="h-rank">Today's ranking</h2><p id="rank-sub"></p></div></div>
-        <div id="ranking"></div>
-        <div class="notice" id="rank-note"></div>
-      </div>
-      <div class="card calc">
-        <div class="sec-head"><div><h2>What your money buys</h2><p>Grams of gold at each bank's buy price.</p></div></div>
-        <label for="amount">Amount to invest</label>
-        <div class="amount"><span>RM</span><input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="calc-help"></div>
-        <div class="presets" aria-label="Quick amounts">
-          <button type="button" data-amt="500">RM500</button><button type="button" data-amt="1000">RM1,000</button>
-          <button type="button" data-amt="5000">RM5,000</button><button type="button" data-amt="10000">RM10,000</button>
+    <div class="card">
+      <div class="sec-head">
+        <div><h2 id="h-rank">Today's ranking</h2><p id="rank-sub"></p></div>
+        <div class="calc">
+          <label for="amount">If you invest</label>
+          <div class="amount"><span>RM</span><input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="calc-help"></div>
+          <div class="presets" aria-label="Quick amounts">
+            <button type="button" data-amt="500">500</button><button type="button" data-amt="1000">1k</button>
+            <button type="button" data-amt="5000">5k</button><button type="button" data-amt="10000">10k</button>
+          </div>
         </div>
-        <div id="calc-list"></div>
-        <p class="notice" id="calc-help">The grey figure is how much less gold you get than at the cheapest bank.</p>
       </div>
+      <div class="rank-head" aria-hidden="true"><span>#</span><span>Account</span><span>Costs more than the cheapest</span><span class="r">Buy price</span><span class="r" id="grams-head">You get</span></div>
+      <div id="ranking"></div>
+      <p class="notice" id="calc-help">"You get" is grams of gold for the amount above; the grey figure is how much less than at the cheapest bank.</p>
+      <p class="notice" id="rank-note"></p>
     </div>
   </section>
 
@@ -87,8 +86,10 @@
   </section>
 
   <section aria-labelledby="table-title">
-    <div class="sec-head"><h2 id="table-title">Latest run in full</h2></div>
-    <div class="table-wrap"><table id="table"></table></div>
+    <div class="card flush">
+      <div class="sec-head pad"><div><h2 id="table-title">Latest run in full</h2><p>Every account read at this run. A grey price time means the bank's page has not changed since an earlier day.</p></div></div>
+      <div class="table-wrap"><table id="table"></table></div>
+    </div>
 
     <details>
       <summary>How this works</summary>

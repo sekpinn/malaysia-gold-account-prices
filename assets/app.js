@@ -61,8 +61,8 @@ function renderHero(latest) {
       `${change > 0 ? "Up" : "Down"} ${rm(Math.abs(change))} (${pct(change / (best.buy - change) * 100)}) since the ${D.SESSIONS[prev.session]} run`;
   const narrow = [...list].sort((a, b) => a.spreadPct - b.spreadPct)[0];
   const cimb = list.find(q => q.key === "cimb"), uob = list.find(q => q.key === "uob");
-  const cimbTile = cimb && uob ? [pct((cimb.buy / uob.buy - 1) * 100), "CIMB eGIA vs UOB, buy price"]
-    : latest.afterHours.has("cimb") ? ["Evening", "CIMB is on after-hours pricing"] : ["n/a", "CIMB vs UOB"];
+  const cimbTile = cimb && uob ? [pct((cimb.buy / uob.buy - 1) * 100), "buy price, CIMB above UOB"]
+    : latest.afterHours.has("cimb") ? ["Evening", "on after-hours pricing at this run"] : ["n/a", "no price at this run"];
   $("bento").innerHTML = `
     <article class="card hero" aria-label="Cheapest account">
       <div class="k">Cheapest gold account to buy from (${D.SESSIONS[latest.session]} run)</div>
@@ -70,24 +70,36 @@ function renderHero(latest) {
       <div class="who"><span class="dot" style="background:${color(best.key)}"></span>${D.esc(best.name)}</div>
       <div class="delta">${D.esc(changeText)}</div>
     </article>
-    <article class="card stat"><div class="k">Narrowest spread</div><div class="v">${D.esc(narrow.name)}</div><div class="n">${narrow.spreadPct.toFixed(1)}% buy-to-sell gap</div></article>
-    <article class="card stat"><div class="k">${cimb && uob ? "CIMB vs UOB" : "CIMB"}</div><div class="v num">${cimbTile[0]}</div><div class="n">${cimbTile[1]}</div></article>
-    <article class="card stat"><div class="k">Dearest vs cheapest</div><div class="v num">${pct(worst.gapPct)}</div><div class="n">${D.esc(worst.name)} vs ${D.esc(best.name)}</div></article>`;
+    <article class="card stats" aria-label="Key figures">
+      ${statRow("Narrowest spread", D.esc(narrow.name), `${narrow.spreadPct.toFixed(1)}% buy-to-sell gap`, narrow.key)}
+      ${statRow(cimb && uob ? "CIMB eGIA vs UOB" : "CIMB eGIA", cimbTile[0], cimbTile[1], "cimb")}
+      ${statRow("Dearest vs cheapest", pct(worst.gapPct), `${D.esc(worst.name)} vs ${D.esc(best.name)}`, worst.key)}
+    </article>`;
 }
+
+const statRow = (label, value, note, key) => `
+      <div class="stat-row"><div><div class="k">${label}</div><div class="n">${note}</div></div>
+        <div class="v num"><span class="dot" style="background:${color(key)}"></span>${value}</div></div>`;
 
 /* ---------- Ranking + calculator ---------- */
 function renderRanking(latest) {
   if (!latest) return;
   const list = D.ranked(latest), max = Math.max(...list.map(q => q.gapPct), 0.01);
   $("rank-sub").textContent = `${D.SESSIONS[latest.session]} run, ${dayFmt(latest.t)}. How much more each account charges than the cheapest.`;
-  $("ranking").innerHTML = list.map(q => `
+  const bestG = D.grams(state.amount, list[0].buy);
+  $("grams-head").textContent = `You get for RM${state.amount.toLocaleString("en-MY")}`;
+  $("ranking").innerHTML = list.map(q => {
+    const g = D.grams(state.amount, q.buy);
+    return `
     <div class="rank-row" data-key="${q.key}">
       <span class="i num">${q.rank}</span>
-      <span class="nm"><span class="dot" style="background:${color(q.key)}"></span>${D.esc(q.name)}</span>
-      <span class="track">${q.rank === 1 ? `<span class="best-pill">Cheapest</span>` :
-        `<span class="bar" style="width:${(q.gapPct / max * 100).toFixed(2)}%;background:${color(q.key)}"></span>`}</span>
-      <span class="val num">${q.rank === 1 ? rm(q.buy) : pct(q.gapPct)}</span>
-    </div>`).join("");
+      <span class="nm"><span class="dot" style="background:${color(q.key)}"></span><span class="nm-t">${D.esc(q.name)}</span></span>
+      <span class="gap">${q.rank === 1 ? `<span class="best-pill">Cheapest</span>` :
+        `<span class="track"><span class="bar" style="width:${(q.gapPct / max * 100).toFixed(2)}%;background:${color(q.key)}"></span></span><span class="pv num">${pct(q.gapPct)}</span>`}</span>
+      <span class="r num price">${rm(q.buy)}</span>
+      <span class="r num"><b>${g.toFixed(3)} g</b>${q.rank > 1 ? `<span class="lost">−${(bestG - g).toFixed(3)}</span>` : `<span class="lost"></span>`}</span>
+    </div>`;
+  }).join("");
   $("ranking").querySelectorAll(".rank-row").forEach(row => {
     const q = list.find(x => x.key === row.dataset.key);
     row.addEventListener("pointermove", ev => showTip(ev, q.name, [
@@ -99,16 +111,7 @@ function renderRanking(latest) {
   $("rank-note").textContent = ah.length ? `${ah.join(", ")} left out: on after-hours (evening) pricing at this run.` : "";
 }
 
-function renderCalc(latest) {
-  if (!latest) return;
-  const list = D.ranked(latest), amt = state.amount;
-  const bestG = D.grams(amt, list[0].buy);
-  $("calc-list").innerHTML = list.map(q => {
-    const g = D.grams(amt, q.buy), lost = bestG - g;
-    return `<div class="calc-row"><span><span class="dot" style="background:${color(q.key)}"></span> ${D.esc(q.name)}</span>
-      <span class="num"><span class="g">${g.toFixed(3)} g</span>${q.rank > 1 ? ` <span class="lost">−${lost.toFixed(3)} g</span>` : ""}</span></div>`;
-  }).join("");
-}
+const renderCalc = latest => renderRanking(latest);
 
 /* ---------- Buy vs sell-back (dumbbell) ---------- */
 function renderSpread(latest) {
@@ -248,12 +251,13 @@ function renderInsight() {
 /* ---------- Table ---------- */
 function renderTable(latest) {
   if (!latest) return;
-  $("table-title").textContent = `Latest run in full (${dayFmt(latest.t)}, ${timeFmt(latest.t)} MYT)`;
+  $("table-title").textContent = `Latest run in full · ${dayFmt(latest.t)}, ${timeFmt(latest.t)}`;
+  const runDay = latest.stamp.slice(0, 10);
   $("table").innerHTML = `<thead><tr><th>#</th><th>Account</th><th class="r">You buy at</th><th class="r">You sell at</th>
     <th class="r">Spread</th><th class="r">vs cheapest</th><th>Price time</th><th>Source</th></tr></thead><tbody>` +
     D.ranked(latest).map(q => `<tr><td class="num">${q.rank}</td><td><span class="dot" style="background:${color(q.key)}"></span> ${D.esc(q.name)}</td>
       <td class="r">${rm(q.buy)}</td><td class="r">${rm(q.sell)}</td><td class="r">${q.spreadPct.toFixed(1)}%</td>
-      <td class="r">${q.rank === 1 ? "cheapest" : pct(q.gapPct)}</td><td>${D.esc(q.quotedAt)}</td><td>${D.esc(q.source)}</td></tr>`).join("") + `</tbody>`;
+      <td class="r">${q.rank === 1 ? "cheapest" : pct(q.gapPct)}</td>${(pt => `<td class="${pt.day && pt.day < runDay ? "stale" : ""}" title="${D.esc(q.quotedAt)}">${D.esc(pt.text)}</td>`)(D.priceTime(q.quotedAt))}<td>${q.source === "official" ? "Bank page" : D.esc(q.source)}</td></tr>`).join("") + `</tbody>`;
 }
 
 /* ---------- Boot ---------- */
@@ -283,7 +287,7 @@ async function main() {
   }
   const latest = RUNS.at(-1);
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest && !RUNS.some(r => r.session === state.session)) state.session = latest.session;
-  renderHeader(latest); renderHero(latest); renderRanking(latest); renderCalc(latest);
+  renderHeader(latest); renderHero(latest); renderRanking(latest);
   renderSpread(latest); renderHistory(); renderInsight(); renderTable(latest);
   let lastW = $("chart").clientWidth, timer = 0;
   new ResizeObserver(() => {

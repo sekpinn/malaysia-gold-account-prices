@@ -2,14 +2,19 @@ name: Log gold account prices
 
 on:
   schedule:
-    # GitHub cron is UTC and often starts a little late. Malaysia time = UTC + 8.
+    # GitHub cron is UTC (Malaysia = UTC + 8) and sometimes starts late or skips a run.
+    # Each slot has a backup about 40 minutes later that does nothing if the main run worked.
     - cron: "35 3 * * *"  # 11:35 MYT  (am)
+    - cron: "15 4 * * *"  # 12:15 MYT  backup
     - cron: "0 8 * * *"   # 16:00 MYT  (afternoon)
+    - cron: "40 8 * * *"  # 16:40 MYT  backup
     - cron: "0 14 * * *"  # 22:00 MYT  (overnight)
+    - cron: "40 14 * * *" # 22:40 MYT  backup
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write  # only to keep this schedule switched on (see last step)
 
 concurrency:
   group: scrape
@@ -35,7 +40,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scrape.py
+        run: python scrape.py ${{ github.event_name == 'schedule' && '--once-per-slot' || '' }}
 
       - name: Commit data
         run: |
@@ -46,3 +51,11 @@ jobs:
           git commit -m "data: $(TZ=Asia/Kuala_Lumpur date '+%Y-%m-%d %H:%M') MYT"
           git pull --rebase
           git push
+
+      # GitHub switches off schedules in repos with no activity for 60 days. Re-enabling the
+      # workflow on every run resets that clock, so the log keeps running with nobody touching it.
+      - name: Keep the schedule switched on
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scrape.yml/enable"

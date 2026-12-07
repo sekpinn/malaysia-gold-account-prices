@@ -129,6 +129,18 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.session(myt(2, 30)), "overnight")
         self.assertEqual(report.session(myt(9, 0)), "am")  # a manual morning run
 
+    def test_slot_already_logged(self) -> None:
+        utc = timezone.utc
+        at = lambda d, h, m: datetime(2026, 12, d, h, m, tzinfo=utc)  # noqa: E731  (UTC)
+        rows = [{"run_at_myt": "2026-12-07 11:36", "session": "am"}]
+        # backup run 40 min after 11:35 MYT, same slot already logged: skip
+        self.assertTrue(report.slot_logged(rows, "am", at(7, 4, 15)))
+        # next day's backup: yesterday's row does not count
+        self.assertFalse(report.slot_logged(rows, "am", at(8, 4, 15)))
+        # another slot the same day
+        self.assertFalse(report.slot_logged(rows, "afternoon", at(7, 8, 40)))
+        self.assertFalse(report.slot_logged([], "am", at(7, 4, 15)))
+
     def test_summary_ranks_in_percent_and_skips_estimated(self) -> None:
         q = parsers.parse_ratesmy(RATESMY_HTML)
         text = report.summary(q, "am", "2026-12-07 10:07")

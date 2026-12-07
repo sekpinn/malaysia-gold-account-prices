@@ -73,3 +73,18 @@ test("sessionInsight counts CIMB evening prices", () => {
 test("esc neutralises markup", () => {
   assert.equal(d.esc('<img src=x onerror="a">'), "&lt;img src=x onerror=&quot;a&quot;&gt;");
 });
+
+test("priceTime gives every source one format", () => {
+  const cases = [
+    ["6 Dec 2026, 5:02 PM MYT", "6 Dec, 5:02 pm"],
+    ["10:10 am, 7 Dec 2026, Monday", "7 Dec, 10:10 am"],
+    ["07 December 2026 12:05 AM", "7 Dec, 12:05 am"],
+    ["4 December 2026; 9.30AM", "4 Dec, 9:30 am"],
+    ["4 December 2026; 9:00am", "4 Dec, 9:00 am"],
+    ["06/12/2026 08:00", "6 Dec, 8:00 am"],
+    ["06/12/2026 17:45", "6 Dec, 5:45 pm"],
+  ];
+  for (const [raw, want] of cases) assert.equal(d.priceTime(raw).text, want, raw);
+  assert.equal(d.priceTime("06/12/2026 08:00").day, "2026-12-06");
+  assert.deepEqual(d.priceTime("no date here"), { text: "no date here", day: null });
+});
