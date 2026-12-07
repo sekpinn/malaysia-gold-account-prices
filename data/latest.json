@@ -1,9 +1,9 @@
 {
- "run_at_myt": "2026-12-07 22:00",
- "session": "overnight",
+ "run_at_myt": "2026-12-08 06:08",
+ "session": "am",
  "summary": {
-  "cheapest": "UOB RM508.50",
-  "cimb_vs_uob": "+5.80%"
+  "cheapest": "Public Bank RM518.30",
+  "cimb_vs_uob": "n/a"
  },
  "quotes": [
   {
@@ -18,7 +18,7 @@
    "estimated": "false",
    "after_hours": "false",
    "price_time_myt": "2026-12-07 09:26",
-   "status": "used"
+   "status": "stale"
   },
   {
    "key": "public-bank",
@@ -28,10 +28,10 @@
    "bank_sells_rm_g": "518.3000",
    "bank_buys_rm_g": "498.4300",
    "spread_pct": "3.834",
-   "quoted_at": "07 December 2026 09:30 PM",
+   "quoted_at": "08 December 2026 12:05 AM",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 21:30",
+   "price_time_myt": "2026-12-08 00:05",
    "status": "used"
   },
   {
@@ -46,7 +46,7 @@
    "estimated": "false",
    "after_hours": "true",
    "price_time_myt": "2026-12-07 17:10",
-   "status": "used"
+   "status": "stale"
   },
   {
    "key": "rhb",
@@ -60,7 +60,7 @@
    "estimated": "false",
    "after_hours": "false",
    "price_time_myt": "2026-12-07 17:00",
-   "status": "used"
+   "status": "stale"
   },
   {
    "key": "rhb-igold",
@@ -74,7 +74,7 @@
    "estimated": "false",
    "after_hours": "false",
    "price_time_myt": "2026-12-07 08:30",
-   "status": "used"
+   "status": "stale"
   },
   {
    "key": "bsn",
@@ -88,7 +88,7 @@
    "estimated": "false",
    "after_hours": "false",
    "price_time_myt": "2026-12-07 09:30",
-   "status": "used"
+   "status": "stale"
   },
   {
    "key": "uob",
