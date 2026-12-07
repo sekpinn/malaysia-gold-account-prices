@@ -10,6 +10,11 @@ on:
     - cron: "2,22,42 8 * * *"  # 16:02, 16:22, 16:42 MYT  (afternoon)
     - cron: "2,22,42 14 * * *" # 22:02, 22:22, 22:42 MYT  (overnight)
   workflow_dispatch:
+    inputs:
+      once_per_slot:
+        description: "Skip if this reading is already logged (the clock sets this)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,7 +49,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scrape.py ${{ github.event_name == 'schedule' && '--once-per-slot' || '' }}
+        run: python scrape.py ${{ (github.event_name == 'schedule' || inputs.once_per_slot) && '--once-per-slot' || '' }}
 
       - name: Commit data
         run: |
@@ -82,3 +87,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scrape.yml/enable"
+
+      # The clock workflow (clock.yml) is the main timer, because GitHub's cron can stay silent.
+      # If no tick is waiting, start one, so any run brings the clock back.
+      - name: Keep the clock going
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          waiting=$(gh run list -R "${{ github.repository }}" --workflow clock.yml --limit 20 --json status             --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$waiting" = "0" ]; then gh workflow run clock.yml -R "${{ github.repository }}"; echo "Clock restarted"
+          else echo "Clock is running"; fi

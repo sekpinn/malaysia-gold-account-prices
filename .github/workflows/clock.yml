@@ -1,0 +1,50 @@
+name: Clock
+
+# A self-renewing clock that does not depend on GitHub's cron scheduler, which can stay silent for
+# a new repository and drops runs when busy. Each tick waits about 40 minutes in the "clock"
+# environment (its wait timer holds the run without using a runner), then:
+#   1. if a reading (11:35, 16:00, 22:00 Malaysia time) is due within 45 minutes, it sleeps until
+#      that minute and starts the price run; up to 30 minutes late, it starts it at once;
+#   2. it starts the next tick, unless one is already waiting.
+# Ticks are about 41 minutes apart, so every reading is caught on time. The price run itself also
+# restarts the clock if it has stopped, so any run (cron, manual or clock) keeps the chain alive.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    environment: clock  # wait timer: 40 minutes (repository settings > Environments > clock)
+    timeout-minutes: 55
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Start the reading if one is due
+        run: |
+          now=$(date +%s)
+          for day in $(TZ=Asia/Kuala_Lumpur date +%F) $(TZ=Asia/Kuala_Lumpur date -d tomorrow +%F); do
+            for hm in 11:35 16:00 22:00; do
+              due=$(TZ=Asia/Kuala_Lumpur date -d "$day $hm" +%s)
+              wait=$((due - now))
+              if [ "$wait" -ge -1800 ] && [ "$wait" -le 2700 ]; then
+                if [ "$wait" -gt 0 ]; then echo "Reading $day $hm due in ${wait}s; waiting"; sleep "$wait"; fi
+                gh workflow run scrape.yml -R "$R" -f once_per_slot=true
+                echo "Started the $hm reading"
+                exit 0
+              fi
+            done
+          done
+          echo "No reading due; next tick in about 40 minutes"
+
+      - name: Start the next tick
+        if: always()
+        run: |
+          others=$(gh run list -R "$R" --workflow clock.yml --limit 20 --json databaseId,status \
+            --jq '[.[] | select(.status != "completed" and .databaseId != ${{ github.run_id }})] | length')
+          if [ "$others" = "0" ]; then gh workflow run clock.yml -R "$R"; echo "Next tick started"
+          else echo "A tick is already waiting"; fi
