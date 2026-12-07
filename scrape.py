@@ -11,18 +11,23 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from gold_log import fetch, parsers, report, telegram
+from gold_log import choose, fetch, parsers, report, telegram
 
+# (name, url, parser, attempts, timeout seconds). Bank pages first; rates.my is the cross-check/fallback.
 SOURCES = [
-    ("UOB", "https://www.uob.com.my/wsm/stayinformed.do?path=gia", parsers.parse_uob),
+    ("UOB", "https://www.uob.com.my/wsm/stayinformed.do?path=gia", parsers.parse_uob, 3, 45),
     ("Public Bank", "https://www.pbebank.com/en/rates-charges/gold-investment-account/",
-     parsers.parse_public_bank),
-    ("CIMB (evening page)", "https://www.cimb.com.my/en/personal/help-support/rates-charges/"
-     "interest-rates-charges/interest-rates/gold-investment-account.html", parsers.parse_cimb),
+     parsers.parse_public_bank, 3, 45),
+    ("CIMB", "https://www.cimb.com.my/en/personal/help-support/rates-charges/"
+     "interest-rates-charges/interest-rates/gold-investment-account.html", parsers.parse_cimb, 3, 45),
+    ("Maybank", "https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/rates/gold_and_silver.page",
+     parsers.parse_maybank, 1, 25),  # often refuses automated requests; rates.my covers it then
+    ("RHB", "https://www.rhbgroup.com/treasury-rates/precious-metal-exchange/index.html",
+     parsers.parse_rhb, 3, 45),
     ("Bank Islam", "https://www.bankislam.com/personal-banking/bank-islam-gold-account-biga-i/",
-     parsers.parse_bank_islam),
-    ("BSN", "https://www.bsn.com.my/page/BSNMyGoldAccount-i", parsers.parse_bsn),
-    ("rates.my", "https://rates.my/gold-prices", parsers.parse_ratesmy),
+     parsers.parse_bank_islam, 2, 30),
+    ("BSN", "https://www.bsn.com.my/page/BSNMyGoldAccount-i", parsers.parse_bsn, 3, 45),
+    ("rates.my", "https://rates.my/gold-prices", parsers.parse_ratesmy, 3, 45),
 ]
 
 ROOT = Path(__file__).resolve().parent
@@ -34,9 +39,9 @@ log = logging.getLogger("scrape")
 def collect() -> tuple[list[parsers.Quote], list[str]]:
     quotes: list[parsers.Quote] = []
     failures: list[str] = []
-    for name, url, parse in SOURCES:
+    for name, url, parse, attempts, timeout in SOURCES:
         try:
-            got = parse(fetch.get(url))
+            got = parse(fetch.get(url, attempts, timeout))
             quotes.extend(got)
             log.info("%s: %d quote(s)", name, len(got))
         except Exception as exc:  # one bad source must not stop the others; it is reported
@@ -45,7 +50,7 @@ def collect() -> tuple[list[parsers.Quote], list[str]]:
     return quotes, failures
 
 
-def save(quotes: list[parsers.Quote], sess: str, stamp: str) -> None:
+def save(judged: list[choose.Judged], sess: str, stamp: str) -> None:
     DATA.mkdir(exist_ok=True)
     prices = DATA / "prices.csv"
     new_file = not prices.exists()
@@ -53,10 +58,10 @@ def save(quotes: list[parsers.Quote], sess: str, stamp: str) -> None:
         writer = csv.writer(fh)
         if new_file:
             writer.writerow(report.CSV_HEADER)
-        writer.writerows(report.csv_rows(quotes, sess, stamp))
-    latest = {"run_at_myt": stamp, "session": sess, "summary": report.badge_summary(quotes),
+        writer.writerows(report.csv_rows(judged, sess, stamp))
+    latest = {"run_at_myt": stamp, "session": sess, "summary": report.badge_summary(choose.used(judged)),
               "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
-                         for row in report.csv_rows(quotes, sess, stamp)]}
+                         for row in report.csv_rows(judged, sess, stamp)]}
     (DATA / "latest.json").write_text(json.dumps(latest, indent=1), encoding="utf-8")
     with prices.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -77,8 +82,12 @@ def main() -> int:
         log.error("No source could be read")
         telegram.send(f"Gold price log ({sess}): every source failed - check the GitHub Actions run.")
         return 1
-    save(quotes, sess, stamp)
-    text = report.summary(quotes, report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
+    judged = choose.judge(quotes, now.astimezone(report.MYT).replace(tzinfo=None), sess)
+    for j in judged:
+        log.info("%-16s %-8s %9.2f  %-28s %s", j.quote.key, j.quote.source, j.quote.bank_sells,
+                 j.quote.quoted_at[:28], j.status)
+    save(judged, sess, stamp)
+    text = report.summary(choose.used(judged), report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
     log.info("\n%s", text)
     telegram.send(text)
     return 0

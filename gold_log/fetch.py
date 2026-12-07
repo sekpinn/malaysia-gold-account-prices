@@ -28,18 +28,19 @@ def extra_intermediates_context() -> ssl.SSLContext:
     return ctx
 
 
-def _open(url: str, ctx: ssl.SSLContext | None) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,text/csv,*/*"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as resp:
+def _open(url: str, ctx: ssl.SSLContext | None, timeout: int = TIMEOUT) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,text/csv,*/*",
+                                               "Accept-Language": "en-MY,en;q=0.9"})
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
         return resp.read().decode("utf-8", "replace")
 
 
-def get(url: str, attempts: int = 3) -> str:
+def get(url: str, attempts: int = 3, timeout: int = TIMEOUT) -> str:
     ctx: ssl.SSLContext | None = None
     last: Exception | None = None
     for n in range(attempts):
         try:
-            return _open(url, ctx)
+            return _open(url, ctx, timeout)
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, ssl.SSLCertVerificationError) and ctx is None:
                 ctx = extra_intermediates_context()

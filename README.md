@@ -1,6 +1,6 @@
 # Malaysia gold account prices
 
-**Chart:** https://sekpinn.github.io/malaysia-gold-account-prices/ (morning, afternoon or overnight runs; RM per gram or % above the cheapest account).
+**Page:** https://sekpinn.github.io/malaysia-gold-account-prices/ (Gold Sheet: today's three readings side by side, the ranking, history and where each price came from).
 
 A free, open log of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
 
@@ -28,7 +28,9 @@ GitHub can start scheduled runs late or occasionally skip one, so each slot has 
 | `spread_pct` | (buy − sell) ÷ buy × 100 |
 | `quoted_at` | The price time as the source states it. A page can stay unchanged for days, so check this column |
 | `estimated` | `true` when rates.my marks the price as estimated |
-| `after_hours` | `true` for prices that are not daytime prices (see below) |
+| `after_hours` | `true` for CIMB's evening rate (spread of RM10/g or more), quoted after about 5pm |
+| `price_time_myt` | The source's time as `YYYY-MM-DD HH:MM` Malaysia time: when the bank set the price, or when rates.my last checked |
+| `status` | `used` = the price that counts for this account at this reading (one per account at most). `agrees` / `differs` = rates.my checked against a fresh bank price (more than 0.1% apart = differs). `stale` = not set on that day, never compared. `estimated` = rates.my marks it as an estimate |
 
 ## Use the data
 ```python
@@ -37,9 +39,8 @@ import pandas as pd
 url = "https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv"
 df = pd.read_csv(url, parse_dates=["run_at_myt"])
 
-# Morning buy price per account, one row per day (daytime prices only)
-am = df[(df.session == "am") & (df.estimated == False) & (df.after_hours == False)]
-am = am.sort_values("source").drop_duplicates(["run_at_myt", "key"])  # "official" sorts before "rates.my"
+# 11:35am buy price per account, one row per day: only the prices that count
+am = df[(df.session == "am") & (df.status == "used")]
 daily = am.pivot_table(index=am.run_at_myt.dt.date, columns="key", values="bank_sells_rm_g", aggfunc="last")
 
 # % above the cheapest account each morning
@@ -52,14 +53,18 @@ print(daily.div(daily.min(axis=1), axis=0).sub(1).mul(100).round(2))
 |---|---|
 | UOB Gold Savings Account | UOB's rates feed (`uob.com.my/wsm/stayinformed.do?path=gia`) |
 | Public Bank GIA | pbebank.com gold rates page |
-| CIMB Clicks / Branch | cimb.com.my gold rates page. It only shows the 5:10 pm price, so these rows are always `after_hours` |
+| CIMB eGIA (CIMB Clicks) | cimb.com.my gold rates page: the daytime price, and the evening rate after about 5pm |
+| Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. It often refuses automated requests; rates.my covers it then |
+| RHB Paper Gold, RHB iGold (CMMCA-i) | rhbgroup.com precious metals rates page, each with its own update time |
 | Bank Islam BIGA-i | bankislam.com product page |
 | BSN MyGold Account-i | bsn.com.my product page |
-| UOB, CIMB, Maybank GIA and MIGA-i, Public Bank, RHB, BSN, Bank Islam, MBSB, Public Gold | rates.my gold page, which refreshes about every 30 minutes from 9am to 6pm |
+| Cross-check and fallback | rates.my gold page (also lists MBSB and Public Gold, which are kept in the CSV but not compared) |
 
-**After-hours rule:** CIMB's daytime spread is under RM10/g. A CIMB quote with a spread of RM10/g or more is evening pricing and is flagged `after_hours`.
+**Which price counts** (`gold_log/choose.py`): every source is read at every run. A bank's own page states when its price was set, so it is the source of truth; a price set on an earlier day is `stale` and never compared (a late 10pm run after midnight still counts as that evening). rates.my only states when it last checked, so it is used only when the bank's page cannot be read, or is stale while rates.my shows a different price, and only if it is not estimated and was checked within 3 hours.
 
-Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public price. Maybank's own page does not respond to scripts, so Maybank comes through rates.my.
+**Evening rate:** CIMB's daytime spread is under RM10/g. After about 5pm it quotes a wider evening spread; that is the real price at 10pm, so it counts and is flagged `after_hours`.
+
+Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public price.
 
 ## Notes
 

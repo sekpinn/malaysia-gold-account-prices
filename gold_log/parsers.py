@@ -97,18 +97,54 @@ def parse_public_bank(page: str) -> list[Quote]:
 
 
 def parse_cimb(page: str) -> list[Quote]:
-    """CIMB's public rates page shows only the 5:10pm evening price, so every row is after-hours."""
+    """CIMB's rates page shows its current eGIA (CIMB Clicks) price: the daytime rate during the day and
+    the evening rate after about 5pm. A spread of RM10/g or more is the evening rate (owner rule)."""
     lines = html_to_lines(page)
     stamp = _index(lines, lambda x: x.startswith("Last Updated:"), "Last Updated")
     quoted = lines[stamp].removeprefix("Last Updated:").strip()
+    i = _index(lines, lambda x: x == "CIMB Clicks", "CIMB Clicks", stamp)
+    sells, buys = _checked(*_numbers_after(lines, i))
+    return [Quote("cimb", "CIMB eGIA", "CIMB", "eGIA (CIMB Clicks)", "official", sells, buys, quoted,
+                  after_hours=sells - buys >= 10.0)]
+
+
+def _updated_at(lines: list[str], start: int) -> str:
+    """RHB writes "... UPDATED AT 08:30:01 AM ON 07 Dec 2026" under each table."""
+    i = _index(lines, lambda x: "UPDATED AT" in x.upper(), "UPDATED AT", start)
+    m = re.search(r"UPDATED AT\s+(.+?)\s+ON\s+(.+)$", lines[i], re.I)
+    if not m:
+        raise LayoutChanged("RHB update line changed")
+    return f"{m[1]}, {m[2].strip()}"
+
+
+def parse_rhb(page: str) -> list[Quote]:
+    lines = html_to_lines(page)
     out = []
-    rows = (("CIMB Clicks", "cimb-clicks-evening", "eGIA (CIMB Clicks)"),
-            ("Branch/OTC", "cimb-branch-evening", "GIA (Branch/OTC)"))
-    for row, key, product in rows:
-        i = _index(lines, lambda x, r=row: x == r, row, stamp)
+    for name, key, label, product in (
+            ("Paper Gold", "rhb", "RHB", "MCA Precious Metals (Paper Gold)"),
+            ("iGold", "rhb-igold", "RHB iGold", "CMMCA-i Gold Investment (iGold)")):
+        i = _index(lines, lambda x, n=name: x == n, name)
         sells, buys = _checked(*_numbers_after(lines, i))
-        out.append(Quote(key, f"CIMB {row} (evening page)", "CIMB", product, "official",
-                         sells, buys, quoted, after_hours=True))
+        out.append(Quote(key, label, "RHB", product, "official", sells, buys, _updated_at(lines, i)))
+    return out
+
+
+def parse_maybank(page: str) -> list[Quote]:
+    lines = html_to_lines(page)
+
+    def effective(start: int) -> str:
+        i = _index(lines, lambda x: x.startswith("Effective on"), "Effective on", start)
+        return lines[i].removeprefix("Effective on").strip()
+
+    gia = _index(lines, lambda x: x == "Maybank Gold Investment Account", "Maybank GIA")
+    sells, buys = _checked(*_numbers_after(lines, gia))
+    out = [Quote("maybank", "Maybank GIA", "Maybank", "Gold Investment Account", "official",
+                 sells, buys, effective(gia))]
+    miga = _index(lines, lambda x: x.startswith("Maybank Islamic Gold Account-i"), "MIGA-i", gia)
+    below = _index(lines, lambda x: x.lower().startswith("for below 100 grams"), "below 100 grams", miga)
+    sells, buys = _checked(*_numbers_after(lines, below))
+    out.append(Quote("maybank-miga-i", "Maybank MIGA-i", "Maybank", "Islamic Gold Account-i (below 100 g)",
+                     "official", sells, buys, effective(below)))
     return out
 
 

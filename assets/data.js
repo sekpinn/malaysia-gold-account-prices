@@ -1,14 +1,24 @@
-// Pure data functions for the chart page (no DOM). Tested by tests/test_data.mjs.
+// Pure data functions for the page (no DOM). Tested by tests/test_data.mjs.
 
-// Colour follows the account, never its rank. Slots are the validated categorical order.
+// One colour per bank (validated categorical order, never cycled). A bank's second account shares its
+// colour and is drawn dashed, so nine accounts need only seven hues.
 export const SERIES = [
-  ["uob", "UOB", 1], ["cimb", "CIMB eGIA", 2], ["maybank", "Maybank GIA", 3],
-  ["public-bank", "Public Bank", 4], ["rhb", "RHB", 5], ["maybank-miga-i", "Maybank MIGA-i", 6],
-  ["bsn", "BSN", 7], ["bank-islam", "Bank Islam", 8],
+  // key, name, colour slot, dashed (second account of the same bank)
+  ["uob", "UOB", 1, false],
+  ["cimb", "CIMB eGIA", 2, false],
+  ["maybank", "Maybank GIA", 3, false],
+  ["maybank-miga-i", "Maybank MIGA-i", 3, true],
+  ["public-bank", "Public Bank", 4, false],
+  ["rhb", "RHB", 5, false],
+  ["rhb-igold", "RHB iGold", 5, true],
+  ["bsn", "BSN", 6, false],
+  ["bank-islam", "Bank Islam", 7, false],
 ];
 export const NAME = Object.fromEntries(SERIES.map(([k, n]) => [k, n]));
 export const SLOT = Object.fromEntries(SERIES.map(([k, , s]) => [k, s]));
+export const DASHED = Object.fromEntries(SERIES.map(([k, , , d]) => [k, d]));
 export const SESSIONS = { am: "11:35am", afternoon: "4pm", overnight: "10pm" };
+export const SESSION_KEYS = Object.keys(SESSIONS);
 export const SCHEDULE_MYT = [[11, 35], [16, 0], [22, 0]];
 
 export const esc = v => String(v).replace(/[&<>"']/g,
@@ -38,51 +48,67 @@ export function parseCSV(text) {
 
 export const toDate = stamp => new Date(stamp.replace(" ", "T") + ":00+08:00");
 
-// One run per timestamp: daytime, non-estimated quotes only, one per account, the bank's own
-// page preferred over the aggregator. Excluded after-hours accounts are remembered per run.
+// The day a run reports on: a 10pm run that starts after midnight belongs to the evening before.
+export function slotDay(stamp, session) {
+  if (session === "overnight" && +stamp.slice(11, 13) < 6) {
+    const t = new Date(Date.UTC(+stamp.slice(0, 4), +stamp.slice(5, 7) - 1, +stamp.slice(8, 10)) - 864e5);
+    return t.toISOString().slice(0, 10);
+  }
+  return stamp.slice(0, 10);
+}
+
+// One run per timestamp. `quotes` holds the price that counts for each account (status "used");
+// `all` keeps every row, for the source check.
 export function buildRuns(rows) {
   const by = new Map();
   for (const r of rows) {
-    if (!NAME[r.key]) continue;
     let run = by.get(r.run_at_myt);
     if (!run) {
-      run = { stamp: r.run_at_myt, session: r.session, t: toDate(r.run_at_myt), quotes: {}, evening: {}, afterHours: new Set() };
+      run = { stamp: r.run_at_myt, session: r.session, t: toDate(r.run_at_myt),
+              day: slotDay(r.run_at_myt, r.session), quotes: {}, all: [] };
       by.set(r.run_at_myt, run);
     }
-    if (r.after_hours === "true") {
-      run.afterHours.add(r.key);
-      if (!run.evening[r.key]) run.evening[r.key] = r;
-      continue;
-    }
-    if (r.estimated === "true") continue;
-    const held = run.quotes[r.key];
-    if (!held || (held.source !== "official" && r.source === "official")) run.quotes[r.key] = r;
+    run.all.push(r);
+    if (r.status === "used" && NAME[r.key]) run.quotes[r.key] = r;
   }
-  return [...by.values()].filter(r => Object.keys(r.quotes).length || Object.keys(r.evening).length)
-    .sort((a, b) => a.t - b.t);
+  return [...by.values()].sort((a, b) => a.t - b.t);
 }
 
 export function lastRunPerDay(runs) {
   const m = new Map();
-  for (const r of runs) m.set(r.stamp.slice(0, 10), r);
+  for (const r of runs) m.set(r.day, r);
   return [...m.values()];
+}
+
+export const latestDay = runs => (runs.length ? runs.at(-1).day : null);
+
+// The last run of each slot on one day: { am, afternoon, overnight }, null where none yet.
+export function dayBoard(runs, day) {
+  const out = Object.fromEntries(SESSION_KEYS.map(s => [s, null]));
+  for (const r of runs) if (r.day === day && Object.keys(r.quotes).length) out[r.session] = r;
+  return out;
 }
 
 export function ranked(run) {
   const list = Object.values(run.quotes).map(q => ({
     key: q.key, name: NAME[q.key], buy: +q.bank_sells_rm_g, sell: +q.bank_buys_rm_g,
-    spreadPct: +q.spread_pct, quotedAt: q.quoted_at, source: q.source,
+    spreadPct: +q.spread_pct, priceTime: q.price_time_myt, source: q.source,
+    evening: q.after_hours === "true",
   })).sort((a, b) => a.buy - b.buy);
   const floor = list.length ? list[0].buy : 0;
   return list.map((q, i) => ({ ...q, rank: i + 1, gapPct: (q.buy / floor - 1) * 100 }));
 }
 
-export const grams = (amount, buyPrice) => (amount > 0 && buyPrice > 0 ? amount / buyPrice : 0);
-
-export function previousRun(runs, run) {
-  const i = runs.indexOf(run);
-  return i > 0 ? runs[i - 1] : null;
+// For each account in the log: its bank-page row and its rates.my row at this run (either may be null).
+export function sourceChecks(run) {
+  return SERIES.map(([key]) => ({
+    key,
+    official: run.all.find(r => r.key === key && r.source === "official") || null,
+    ratesmy: run.all.find(r => r.key === key && r.source === "rates.my") || null,
+  })).filter(c => c.official || c.ratesmy);
 }
+
+export const grams = (amount, buyPrice) => (amount > 0 && buyPrice > 0 ? amount / buyPrice : 0);
 
 // Next scheduled run after `now`, as a Date.
 export function nextRun(now) {
@@ -97,55 +123,45 @@ export function nextRun(now) {
   return null;
 }
 
-// Average buy price per run slot for one account, counting evening (after-hours) prices too,
-// because when you can buy matters here. Null until every slot has `minDays` days.
+// Average buy price per slot for one account (evening rates included: when you can buy matters).
+// Null until every slot has `minDays` days.
 export function sessionInsight(runs, key, minDays = 5) {
-  const priceOf = r => r.quotes[key] || r.evening[key];
   const out = {};
-  for (const s of Object.keys(SESSIONS)) {
-    const days = lastRunPerDay(runs.filter(r => r.session === s && priceOf(r)));
+  for (const s of SESSION_KEYS) {
+    const days = lastRunPerDay(runs.filter(r => r.session === s && r.quotes[key]));
     if (days.length < minDays) return null;
-    const vals = days.map(r => +priceOf(r).bank_sells_rm_g);
+    const vals = days.map(r => +r.quotes[key].bank_sells_rm_g);
     out[s] = { avg: vals.reduce((a, b) => a + b, 0) / vals.length,
-               evening: days.some(r => !r.quotes[key]) };
+               evening: days.some(r => r.quotes[key].after_hours === "true") };
   }
   return out;
 }
 
 export function insightProgress(runs, key) {
-  return Math.min(...Object.keys(SESSIONS).map(s =>
-    lastRunPerDay(runs.filter(r => r.session === s && (r.quotes[key] || r.evening[key]))).length));
+  return Math.min(...SESSION_KEYS.map(s =>
+    lastRunPerDay(runs.filter(r => r.session === s && r.quotes[key])).length));
 }
 
 export function niceTicks(lo, hi, n = 5) {
   const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
   const out = [];
-  for (let v = Math.floor(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  let v = Math.floor(lo / step) * step;
+  out.push(+v.toFixed(6));
+  while (v < hi - 1e-9) { v += step; out.push(+v.toFixed(6)); } // last tick at or above the highest value
   return out;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-// Each source writes its price time differently; show them all as "7 Dec, 9:30 am".
-// Returns the raw text unchanged if no date is found.
-export function priceTime(raw) {
-  const s = String(raw);
-  let day, mon, year;
-  const slash = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  const words = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/);
-  if (slash) [day, mon, year] = [+slash[1], +slash[2], +slash[3]];
-  else if (words && MONTHS.includes(words[2][0].toUpperCase() + words[2].slice(1, 3).toLowerCase())) {
-    day = +words[1]; year = +words[3];
-    mon = MONTHS.indexOf(words[2][0].toUpperCase() + words[2].slice(1, 3).toLowerCase()) + 1;
-  } else return { text: s, day: null };
-  let text = `${day} ${MONTHS[mon - 1]}`;
-  const tm = s.match(/(\d{1,2})[:.](\d{2})\s*([ap]\.?m)?/i);
-  if (tm) {
-    let h = +tm[1];
-    const ap = tm[3] ? tm[3][0].toLowerCase() : (h >= 12 ? "p" : "a");
-    if (!tm[3]) h = h % 12 || 12;
-    text += `, ${h}:${tm[2]} ${ap}m`;
-  }
-  return { text, day: `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}` };
+// "2026-12-07 17:10" -> "5:10 pm" (stored times are already Malaysia time).
+export function clock(stamp) {
+  if (!stamp) return "";
+  const h = +stamp.slice(11, 13), m = stamp.slice(14, 16);
+  return `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
+}
+export const dayLabel = day => `${+day.slice(8, 10)} ${MONTHS[+day.slice(5, 7) - 1]}`;
+export function weekday(day) {
+  const t = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)));
+  return t.toLocaleDateString("en-MY", { weekday: "long", timeZone: "UTC" });
 }

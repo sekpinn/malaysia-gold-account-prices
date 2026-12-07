@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gold_log import parsers, report  # noqa: E402
+from gold_log import choose, parsers, report  # noqa: E402
 
 UOB_CSV = (
     "ITEM,PRODUCT,UNIT,SELLING,BUYING,DATE,TIME\n"
@@ -34,6 +34,29 @@ BSN_HTML = """<h3>GOLD PRICE RATES</h3><table>
 <tr><td>530.12</td><td>502.12</td></tr></table>
 <p>(Price displayed are indicative.)</p><p>Effective update:</p><p>4 December 2026; 9.30AM</p>"""
 
+
+# Trimmed from the real pages (7 Dec 2026).
+RHB_HTML = """<h2>Precious Metals Exchange Rates</h2><table><tr><th>Precious Metals</th><th>Unit in Gram</th>
+<th>Bank Sell (RM)</th><th>Bank Buy (RM)</th></tr>
+<tr><td>GLD</td><td>Paper Gold</td><td>1</td><td>520.6427</td><td>491.1136</td></tr>
+<tr><td>SLV</td><td>Paper Silver</td><td>1</td><td>6.4947</td><td>5.8417</td></tr></table>
+<p>RATES ARE QUOTED AGAINST MALAYSIAN RINGGIT UPDATED AT 12:00:06 AM ON 07 DEC 2026</p>
+<h3>CMMCA-i Gold Investment</h3><table><tr><td>GLI</td><td>iGold</td><td>1</td><td>534.7100</td><td>507.5700</td></tr></table>
+<p>RATES ARE QUOTED AGAINST MALAYSIAN RINGGIT UPDATED AT 08:30:01 AM ON 07 Dec 2026</p>"""
+
+MAYBANK_HTML = """<p>Rates for Kijang Emas, Maybank Gold Investment Account and Maybank Silver Investment Account</p>
+<div class="col-sm-6"><p class="text-medium black">Maybank Gold Investment Account</p><table><tbody>
+<tr><th>Date</th><th>Selling (RM/g)</th><th>Buying (RM/g)</th></tr><tr><td>07 Dec 2026</td><td>524.71</td><td>504.08</td></tr>
+</tbody></table><p class="text-small">Effective on 07 Dec 2026 09:34 AM</p>
+<p>Kijang Emas Daily Prices</p><table><tr><td>ONE</td><td>16,962.00</td><td>16,283.00</td></tr></table>
+<p class="text-small">Effective on 07 Dec 2026 09:34 AM</p></div>
+<div class="col-sm-6"><p>Maybank Silver Investment Account</p><table><tr><td>07 Dec 2026</td><td>6.60</td><td>6.07</td></tr></table>
+<p class="text-small">Effective on 07 Dec 2026 09:34 AM</p>
+<p class="text-medium black p-top-50">Maybank Islamic Gold Account-i (MIGA-i)          </p><table><tbody>
+<tr><th>Date</th><th>Selling (RM/g)</th><th>Buying (RM/g)</th></tr>
+<tr><td>For 100 grams and above</td><td>493.84</td><td>502.71</td></tr>
+<tr><td>For below 100 grams </td><td>533.34</td><td>502.21</td></tr></tbody></table>
+<p class="text-small">Effective on 07 Dec 2026 09:52:46</p></div>"""
 
 def _card(provider: str, product: str, buy: str, sell: str, estimated: bool = False) -> str:
     est = '<span>Estimated</span>' if estimated else ""
@@ -69,11 +92,31 @@ class ParserTests(unittest.TestCase):
         self.assertEqual((q[0].bank_sells, q[0].bank_buys), (502.43, 483.23))
         self.assertEqual(q[0].quoted_at, "07 December 2026 12:05 AM")
 
-    def test_cimb_official_both_rows(self) -> None:
+    def test_cimb_page_after_5pm_is_the_evening_rate(self) -> None:
         q = parsers.parse_cimb(CIMB_HTML)
-        self.assertEqual([x.product for x in q], ["eGIA (CIMB Clicks)", "GIA (Branch/OTC)"])
+        self.assertEqual([(x.key, x.product) for x in q], [("cimb", "eGIA (CIMB Clicks)")])
         self.assertEqual((q[0].bank_sells, q[0].bank_buys), (519.60, 459.60))
+        self.assertTrue(q[0].after_hours)
         self.assertEqual(q[0].quoted_at, "5:10 pm, 4 Dec 2026, Friday")
+
+    def test_cimb_page_in_the_day_is_the_daytime_rate(self) -> None:
+        day = CIMB_HTML.replace("5:10 pm", "10:10 am").replace("519.6000", "510.4000").replace("459.6000", "501.0000")
+        q = parsers.parse_cimb(day)
+        self.assertEqual((q[0].key, q[0].after_hours, q[0].bank_sells), ("cimb", False, 510.40))
+
+    def test_rhb_paper_gold_and_igold_with_their_own_times(self) -> None:
+        q = parsers.parse_rhb(RHB_HTML)
+        self.assertEqual([x.key for x in q], ["rhb", "rhb-igold"])
+        self.assertEqual((q[0].bank_sells, q[0].bank_buys), (520.6427, 491.1136))
+        self.assertEqual(q[0].quoted_at, "12:00:06 AM, 07 DEC 2026")
+        self.assertEqual((q[1].bank_sells, q[1].bank_buys), (534.71, 507.57))
+        self.assertEqual(q[1].quoted_at, "08:30:01 AM, 07 Dec 2026")
+
+    def test_maybank_gia_and_miga_i_below_100g(self) -> None:
+        q = parsers.parse_maybank(MAYBANK_HTML)
+        self.assertEqual([x.key for x in q], ["maybank", "maybank-miga-i"])
+        self.assertEqual((q[0].bank_sells, q[0].bank_buys, q[0].quoted_at), (524.71, 504.08, "07 Dec 2026 09:34 AM"))
+        self.assertEqual((q[1].bank_sells, q[1].bank_buys, q[1].quoted_at), (533.34, 502.21, "07 Dec 2026 09:52:46"))
 
     def test_bank_islam_column_order_buy_then_sell(self) -> None:
         q = parsers.parse_bank_islam(BANK_ISLAM_HTML)
@@ -94,7 +137,7 @@ class ParserTests(unittest.TestCase):
 
     def test_parsers_reject_layout_change(self) -> None:
         for fn in (parsers.parse_public_bank, parsers.parse_cimb, parsers.parse_bank_islam,
-                   parsers.parse_bsn, parsers.parse_ratesmy):
+                   parsers.parse_bsn, parsers.parse_ratesmy, parsers.parse_rhb, parsers.parse_maybank):
             with self.assertRaises(parsers.LayoutChanged):
                 fn("<html><body>maintenance</body></html>")
         with self.assertRaises(parsers.LayoutChanged):
@@ -153,7 +196,8 @@ class ReportTests(unittest.TestCase):
 class FeedTests(unittest.TestCase):
     def _rows(self) -> list[dict]:
         q = parsers.parse_ratesmy(RATESMY_HTML)
-        rows = report.csv_rows(q, "am", "2026-12-08 11:35") + report.csv_rows(q, "overnight", "2026-12-07 22:00")
+        judged = choose.judge(q, datetime(2026, 12, 6, 17, 30), "afternoon")
+        rows = report.csv_rows(judged, "am", "2026-12-08 11:35") + report.csv_rows(judged, "overnight", "2026-12-07 22:00")
         return [dict(zip(report.CSV_HEADER, r)) for r in rows]
 
     def test_feed_has_one_item_per_run_newest_first(self) -> None:

@@ -1,6 +1,6 @@
 {
-  "name": "Malaysia gold account prices",
-  "short_name": "Gold prices",
+  "name": "Gold Sheet: Malaysia gold account prices",
+  "short_name": "Gold Sheet",
   "description": "Which Malaysian bank gold account is cheapest today.",
   "start_url": "./",
   "scope": "./",

@@ -3,42 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Malaysia gold account prices: who is cheapest today</title>
-<meta name="description" content="Compare what Malaysian banks charge to buy gold in their gold investment accounts. UOB, CIMB, Maybank, Public Bank, RHB, BSN and Bank Islam, logged three times a day. Free and open data.">
-<meta name="theme-color" content="#15120c">
-<meta property="og:title" content="Malaysia gold account prices">
-<meta property="og:description" content="Which bank gold account is cheapest today? Updated at 11:35am, 4pm and 10pm, every day. Open data.">
+<title>Gold Sheet: Malaysia's gold account prices, three readings a day</title>
+<meta name="description" content="What Malaysian banks charge to buy gold in their gold accounts, read from each bank's own page at 11:35am, 4pm and 10pm every day. UOB, CIMB, Maybank, Public Bank, RHB, BSN and Bank Islam. Open data.">
+<meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12100c" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Gold Sheet: Malaysia's gold account prices">
+<meta property="og:description" content="Which bank gold account is cheapest, at 11:35am, 4pm and 10pm. Read from the banks' own pages. Open data.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sekpinn.github.io/malaysia-gold-account-prices/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="alternate" type="application/rss+xml" title="Malaysia gold account prices" href="feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Gold Sheet" href="feed.xml">
 <link rel="stylesheet" href="assets/style.css">
 <script type="module" src="assets/app.js"></script>
 </head>
-<body class="viz-root">
-<header class="band">
-  <div class="wrap">
-    <div class="eyebrow">Open data · Malaysia</div>
-    <h1>Which gold account is<br>cheapest today?</h1>
-    <p>What Malaysian banks charge you to buy 1 gram of 999.9 gold in their gold investment accounts. Read from each bank's own page (or rates.my) at 11:35am, 4pm and 10pm, every day.</p>
-    <div class="meta">
-      <span class="chip"><span class="pulse" aria-hidden="true"></span><span id="updated">Loading…</span></span>
-      <span class="chip" id="next"></span>
-      <a class="chip" href="data/prices.csv">Download CSV</a>
-      <a class="chip" href="feed.xml">RSS feed</a>
-      <a class="chip" href="https://github.com/sekpinn/malaysia-gold-account-prices">GitHub</a>
+<body>
+<div class="sheet">
+  <header class="mast">
+    <div class="mast-top">
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7 9h10l4 8Z"/><path d="M7 9l1.6-3h6.8L17 9"/></svg>Gold Sheet</span>
+      <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><span>Open data</span></span>
     </div>
-  </div>
-</header>
+    <div class="dateline" id="dateline">Loading the latest readings…</div>
+    <h1 id="headline">Which gold account is cheapest today?</h1>
+    <p class="standfirst" id="standfirst"></p>
+    <ol class="readings" id="readings" aria-label="Today's three readings"></ol>
+  </header>
 
-<main class="wrap">
-  <div class="bento" id="bento" aria-live="polite"></div>
+  <main>
+    <section class="sec" aria-labelledby="h-board">
+      <header class="sec-head">
+        <span class="no">01</span>
+        <div><h2 id="h-board">Today's board</h2>
+          <p>The price to buy one gram at each reading, from the bank's own page. The lowest in each column is marked.</p></div>
+      </header>
+      <div class="board-wrap"><table class="board" id="board"></table></div>
+      <p class="fine" id="board-note"></p>
+    </section>
 
-  <section aria-labelledby="h-rank">
-    <div class="card">
-      <div class="sec-head">
-        <div><h2 id="h-rank">Today's ranking</h2><p id="rank-sub"></p></div>
+    <section class="sec" aria-labelledby="h-rank">
+      <header class="sec-head">
+        <span class="no">02</span>
+        <div><h2 id="h-rank">Latest reading, ranked</h2><p id="rank-sub"></p></div>
         <div class="calc">
           <label for="amount">If you invest</label>
           <div class="amount"><span>RM</span><input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="calc-help"></div>
@@ -47,72 +53,79 @@
             <button type="button" data-amt="5000">5k</button><button type="button" data-amt="10000">10k</button>
           </div>
         </div>
-      </div>
-      <div class="rank-head" aria-hidden="true"><span>#</span><span>Account</span><span>Costs more than the cheapest</span><span class="r">Buy price</span><span class="r" id="grams-head">You get</span></div>
+      </header>
+      <div class="rank-head" aria-hidden="true"><span>#</span><span>Account</span><span>More than the cheapest</span><span class="r">Buy price</span><span class="r" id="grams-head">You get</span></div>
       <div id="ranking"></div>
-      <p class="notice" id="calc-help">"You get" is grams of gold for the amount above; the grey figure is how much less than at the cheapest bank.</p>
-      <p class="notice" id="rank-note"></p>
-    </div>
-  </section>
+      <p class="fine" id="calc-help">"You get" is grams of gold for the amount above. The grey figure is how much less than at the cheapest bank.</p>
+    </section>
 
-  <section aria-labelledby="h-spread">
-    <div class="card">
-      <div class="sec-head">
-        <div><h2 id="h-spread">Buy vs sell-back</h2><p>The gap is what you lose if you buy and sell back the same day. Narrowest first.</p></div>
+    <section class="sec" aria-labelledby="h-spread">
+      <header class="sec-head">
+        <span class="no">03</span>
+        <div><h2 id="h-spread">Buy, then sell back</h2><p>The gap between the two prices is what a same-day round trip costs you. Narrowest first.</p></div>
         <div class="key"><span><i></i>You buy</span><span><i class="hollow"></i>You sell back</span></div>
-      </div>
+      </header>
       <div id="spread"></div>
-    </div>
-  </section>
+    </section>
 
-  <section aria-labelledby="h-hist">
-    <div class="card">
-      <div class="sec-head"><div><h2 id="h-hist">Price history</h2><p id="hist-cap"></p></div></div>
+    <section class="sec" aria-labelledby="h-hist">
+      <header class="sec-head">
+        <span class="no">04</span>
+        <div><h2 id="h-hist">Price history</h2><p id="hist-cap"></p></div>
+      </header>
       <div class="filters" role="group" aria-label="Chart filters">
-        <div><span class="flabel">Run</span><span class="seg" id="f-session"></span></div>
+        <div><span class="flabel">Reading</span><span class="seg" id="f-session"></span></div>
         <div><span class="flabel">Show</span><span class="seg" id="f-metric"></span></div>
         <div><span class="flabel">Range</span><span class="seg" id="f-range"></span></div>
       </div>
-      <ul class="legend" id="legend" aria-label="Accounts: click to show or hide" style="margin-top:12px"></ul>
+      <ul class="legend" id="legend" aria-label="Accounts: select to show or hide"></ul>
       <div class="chart-box" id="chart"></div>
-    </div>
-  </section>
+    </section>
 
-  <section aria-labelledby="h-time">
-    <div class="card">
-      <div class="sec-head"><div><h2 id="h-time">Best time of day to buy CIMB eGIA</h2><p>Average buy price at each run.</p></div></div>
+    <section class="sec" aria-labelledby="h-time">
+      <header class="sec-head">
+        <span class="no">05</span>
+        <div><h2 id="h-time">Best time of day to buy CIMB eGIA</h2><p>Average buy price at each reading, evening rates included.</p></div>
+      </header>
       <div class="insight" id="insight"></div>
-    </div>
-  </section>
+    </section>
 
-  <section aria-labelledby="table-title">
-    <div class="card flush">
-      <div class="sec-head pad"><div><h2 id="table-title">Latest run in full</h2><p>Every account read at this run. A grey price time means the bank's page has not changed since an earlier day.</p></div></div>
-      <div class="table-wrap"><table id="table"></table></div>
-    </div>
+    <section class="sec" aria-labelledby="h-src">
+      <header class="sec-head">
+        <span class="no">06</span>
+        <div><h2 id="h-src">Where each price comes from</h2><p id="src-sub"></p></div>
+      </header>
+      <div class="board-wrap"><table class="sources" id="sources"></table></div>
+      <div class="rules">
+        <div><b>Bank page first.</b> Each bank's own page says when its price was set, so it is the source of truth.</div>
+        <div><b>Today's prices only.</b> A price set on an earlier day is marked stale and never compared. A late 10pm reading after midnight still counts as that evening.</div>
+        <div><b>rates.my as check and fallback.</b> It only says when it last looked, so it is used only when a bank's page cannot be read, and never if it is estimated or more than 3 hours old.</div>
+        <div><b>Evening rates are real.</b> After about 5pm CIMB quotes a wider evening spread. At 10pm that is what you would pay, so it is shown and labelled.</div>
+      </div>
+    </section>
 
-    <details>
-      <summary>How this works</summary>
-      <ul>
-        <li>GitHub Actions reads each source at about 11:35am, 4pm and 10pm Malaysia time and appends the prices to <a href="data/prices.csv">prices.csv</a>. A late start keeps its slot name.</li>
-        <li>Sources: UOB's price feed and the official pages of Public Bank, CIMB, Bank Islam and BSN. rates.my supplies CIMB's daytime price, Maybank GIA and MIGA-i, and RHB. Where a bank's own page and rates.my both have a price, the bank's own page wins.</li>
-        <li>CIMB's own page shows only its 5:10pm evening price, and any CIMB price with a spread of RM10/g or more is evening pricing. Both are kept in the CSV but left out of the comparisons here, as are prices rates.my marks as estimated.</li>
-        <li>"Price time" is when the source says the price was set. Some pages stay unchanged for days.</li>
-        <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
-        <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Use the data</summary>
-      <p>CSV: <code>https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv</code> · latest run as JSON: <a href="data/latest.json">latest.json</a> · <a href="feed.xml">RSS</a>. The data and code are public domain (CC0).</p>
-    </details>
-  </section>
+    <section class="sec end" aria-label="Data and notes">
+      <details>
+        <summary>Notes</summary>
+        <ul>
+          <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with a backup run 40 minutes later in case one is skipped. Each reading is appended to <a href="data/prices.csv">prices.csv</a>.</li>
+          <li>Bank pages: UOB, Public Bank, CIMB (eGIA, CIMB Clicks), Maybank (GIA and MIGA-i below 100 g), RHB (Paper Gold and iGold), Bank Islam and BSN. Maybank's page often refuses automated requests; rates.my covers it then.</li>
+          <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
+          <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Use the data</summary>
+        <p>CSV: <code>https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv</code>. Every row has a <code>status</code>: <code>used</code> (the price that counts), <code>agrees</code> / <code>differs</code> (rates.my checked against the bank page), <code>stale</code> (not from that day) or <code>estimated</code>. Latest run as JSON: <a href="data/latest.json">latest.json</a> · <a href="feed.xml">RSS</a>. Public domain (CC0).</p>
+      </details>
+    </section>
+  </main>
 
-  <footer>
+  <footer class="foot">
     <span>Not affiliated with any bank. Not financial advice.</span>
-    <span>Open data · CC0 · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
+    <span><a href="data/prices.csv">Download CSV</a> · <a href="feed.xml">RSS</a> · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
   </footer>
-</main>
+</div>
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 </body>
 </html>
