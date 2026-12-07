@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   actions: write  # only to keep this schedule switched on (see last step)
+  issues: write   # to open an issue when an account goes quiet
 
 concurrency:
   group: scrape
@@ -22,12 +23,12 @@ concurrency:
 
 jobs:
   scrape:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest  # follows GitHub's current image, so it never hits an image retirement
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -51,6 +52,24 @@ jobs:
           git commit -m "data: $(TZ=Asia/Kuala_Lumpur date '+%Y-%m-%d %H:%M') MYT"
           git pull --rebase
           git push
+
+      # A bank page that changes or blocks GitHub would otherwise fail quietly. After a week with no
+      # price for an account, open one issue (GitHub emails the owner); close it when prices return.
+      - name: Check nothing has gone quiet
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python health.py > health.md
+          gh label create health --color B08D57 --description "Price log health" --force >/dev/null
+          open=$(gh issue list --label health --state open --json number --jq '.[0].number // empty')
+          if [ -s health.md ]; then
+            cat health.md
+            if [ -z "$open" ]; then gh issue create --title "Gold price log needs attention" --label health --body-file health.md
+            else gh issue edit "$open" --body-file health.md; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Prices are coming through again for every account."
+          fi
 
       # GitHub switches off schedules in repos with no activity for 60 days. Re-enabling the
       # workflow on every run resets that clock, so the log keeps running with nobody touching it.

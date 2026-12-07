@@ -14,7 +14,8 @@ GitHub can start scheduled runs late or occasionally skip one, so each slot has 
 
 ## Data
 
-- `data/prices.csv` holds every run, one row per account per source.
+- `data/prices.csv` holds every run, one row per account per source. `data/page.csv` is the lighter copy the web page loads (counted prices, plus every row of the last two days).
+- If an account gets no price for a week, or a bank page stops being read, the run opens a GitHub issue labelled `health` (GitHub emails the owner) and closes it when prices return.
 - `data/latest.json` holds the most recent run.
 
 | Column | Meaning |

@@ -1,7 +1,7 @@
 """Session naming, CSV rows and the short Telegram summary."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .choose import Judged
 from .parsers import Quote
@@ -133,3 +133,12 @@ def feed_xml(rows: list[dict], site: str, limit: int = 60) -> str:
             f"<link>{escape(site)}</link>"
             "<description>Which Malaysian bank gold account is cheapest, at 11:35am, 4pm and 10pm daily.</description>"
             + "".join(items) + "</channel></rss>\n")
+
+
+def page_rows(rows: list[dict], today: date) -> list[dict]:
+    """The web page's data: every counted price, plus every row of the last two days.
+
+    The full log grows about 3 MB a year; this keeps what the page loads to about half of that.
+    """
+    recent = (today - timedelta(days=1)).isoformat()
+    return [r for r in rows if r.get("status") == "used" or r["run_at_myt"][:10] >= recent]

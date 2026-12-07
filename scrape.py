@@ -8,7 +8,7 @@ import csv
 import json
 import logging
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from gold_log import choose, fetch, parsers, report, telegram
@@ -66,6 +66,10 @@ def save(judged: list[choose.Judged], sess: str, stamp: str) -> None:
     with prices.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     (ROOT / "feed.xml").write_text(report.feed_xml(rows, SITE), encoding="utf-8")
+    with (DATA / "page.csv").open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=report.CSV_HEADER, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(report.page_rows(rows, date.fromisoformat(stamp[:10])))
 
 
 def main() -> int:

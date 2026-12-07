@@ -199,7 +199,7 @@ async function main() {
   readHash();
   wireCalc();
   try {
-    const res = await fetch("data/prices.csv", { cache: "no-store" });
+    const res = await fetch("data/page.csv", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     RUNS = D.buildRuns(D.parseCSV(await res.text()));
   } catch (err) {
