@@ -3,276 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Malaysia gold account prices</title>
-<meta name="description" content="Daily log of the price Malaysian banks charge to buy 1 gram of gold in their gold investment accounts. Open data, updated three times a day.">
-<style>
-.viz-root {
-  color-scheme: light;
-  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
-  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10); --accent: #257de0;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
-  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) .viz-root {
-    color-scheme: dark;
-    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10); --accent: #338ced;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--text-primary);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 48px; }
-h1 { font-size: 26px; margin: 0 0 4px; }
-h2 { font-size: 18px; margin: 32px 0 10px; }
-.sub { color: var(--text-secondary); margin: 0 0 20px; max-width: 760px; }
-a { color: var(--accent); }
-.filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 14px; }
-.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
-.seg button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px;
-  padding: 6px 12px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); font-weight: 600; }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.label { font-size: 13px; color: var(--text-secondary); margin-right: 6px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
-.tile .k { font-size: 13px; color: var(--text-secondary); }
-.tile .v { font-size: 24px; font-weight: 700; margin-top: 2px; }
-.tile .n { font-size: 13px; color: var(--text-secondary); }
-figure { margin: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; position: relative; }
-figcaption { font-weight: 600; margin-bottom: 8px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px; padding: 0; list-style: none; }
-.legend button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 0;
-  font: inherit; font-size: 13px; color: var(--text-primary); cursor: pointer; }
-.legend button[aria-pressed="false"] { color: var(--text-secondary); text-decoration: line-through; }
-.legend button[aria-pressed="false"] .sw { opacity: .25; }
-.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.tick text { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-.grid line { stroke: var(--grid); stroke-width: 1; }
-.baseline { stroke: var(--axis); stroke-width: 1; }
-.tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
-  border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
-  min-width: 180px; display: none; z-index: 2; }
-.tip .t { font-weight: 600; margin-bottom: 4px; }
-.tip .r { display: flex; align-items: center; gap: 6px; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; }
-table { width: 100%; border-collapse: collapse; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px; overflow: hidden; font-size: 14px; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--grid); }
-th { font-size: 12px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tr:last-child td { border-bottom: 0; }
-.note { font-size: 13px; color: var(--text-secondary); }
-.empty { padding: 40px; text-align: center; color: var(--text-secondary); }
-.table-wrap { overflow-x: auto; }
-</style>
+<title>Malaysia gold account prices: who is cheapest today</title>
+<meta name="description" content="Compare what Malaysian banks charge to buy gold in their gold investment accounts. UOB, CIMB, Maybank, Public Bank, RHB, BSN and Bank Islam, logged three times a day. Free and open data.">
+<meta name="theme-color" content="#15120c">
+<meta property="og:title" content="Malaysia gold account prices">
+<meta property="og:description" content="Which bank gold account is cheapest today? Updated at 11:35am, 4pm and 10pm, every day. Open data.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sekpinn.github.io/malaysia-gold-account-prices/">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/rss+xml" title="Malaysia gold account prices" href="feed.xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/app.js"></script>
 </head>
 <body class="viz-root">
-<main>
-  <h1>Malaysia gold account prices</h1>
-  <p class="sub">What banks charge you to <strong>buy 1 gram</strong> of 999.9 gold in their gold investment accounts. Logged three times a day by GitHub Actions from each bank's own page or rates.my.
-    <a href="data/prices.csv">Download the CSV</a> · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Repository</a></p>
-
-  <div class="filters" role="group" aria-label="Filters">
-    <div><span class="label">Session</span><span class="seg" id="f-session"></span></div>
-    <div><span class="label">Show</span><span class="seg" id="f-metric"></span></div>
-    <div><span class="label">Range</span><span class="seg" id="f-range"></span></div>
+<header class="band">
+  <div class="wrap">
+    <div class="eyebrow">Open data · Malaysia</div>
+    <h1>Which gold account is<br>cheapest today?</h1>
+    <p>What Malaysian banks charge you to buy 1 gram of 999.9 gold in their gold investment accounts. Read from each bank's own page (or rates.my) at 11:35am, 4pm and 10pm, every day.</p>
+    <div class="meta">
+      <span class="chip"><span class="pulse" aria-hidden="true"></span><span id="updated">Loading…</span></span>
+      <span class="chip" id="next"></span>
+      <a class="chip" href="data/prices.csv">Download CSV</a>
+      <a class="chip" href="feed.xml">RSS feed</a>
+      <a class="chip" href="https://github.com/sekpinn/malaysia-gold-account-prices">GitHub</a>
+    </div>
   </div>
+</header>
 
-  <div class="tiles" id="tiles"></div>
+<main class="wrap">
+  <div class="bento" id="bento" aria-live="polite"></div>
 
-  <figure>
-    <figcaption id="cap">Buy price</figcaption>
-    <ul class="legend" id="legend" aria-label="Accounts (click to show or hide)"></ul>
-    <div id="chart"></div>
-    <div class="tip" id="tip" role="status" aria-live="polite"></div>
-  </figure>
+  <section aria-labelledby="h-rank">
+    <div class="grid-2">
+      <div class="card">
+        <div class="sec-head"><div><h2 id="h-rank">Today's ranking</h2><p id="rank-sub"></p></div></div>
+        <div id="ranking"></div>
+        <div class="notice" id="rank-note"></div>
+      </div>
+      <div class="card calc">
+        <div class="sec-head"><div><h2>What your money buys</h2><p>Grams of gold at each bank's buy price.</p></div></div>
+        <label for="amount">Amount to invest</label>
+        <div class="amount"><span>RM</span><input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="calc-help"></div>
+        <div class="presets" aria-label="Quick amounts">
+          <button type="button" data-amt="500">RM500</button><button type="button" data-amt="1000">RM1,000</button>
+          <button type="button" data-amt="5000">RM5,000</button><button type="button" data-amt="10000">RM10,000</button>
+        </div>
+        <div id="calc-list"></div>
+        <p class="notice" id="calc-help">The grey figure is how much less gold you get than at the cheapest bank.</p>
+      </div>
+    </div>
+  </section>
 
-  <h2 id="table-title">Latest run</h2>
-  <div class="table-wrap"><table id="table"></table></div>
+  <section aria-labelledby="h-spread">
+    <div class="card">
+      <div class="sec-head">
+        <div><h2 id="h-spread">Buy vs sell-back</h2><p>The gap is what you lose if you buy and sell back the same day. Narrowest first.</p></div>
+        <div class="key"><span><i></i>You buy</span><span><i class="hollow"></i>You sell back</span></div>
+      </div>
+      <div id="spread"></div>
+    </div>
+  </section>
 
-  <h2>Notes</h2>
-  <p class="note">Prices are the indicative prices each source publishes; banks ask you to check the live price in their app before trading. "Price time" is when the source says the price was set, and a page can stay unchanged for days. rates.my estimates and after-hours prices (CIMB's own page shows only its 5:10pm evening price; a CIMB spread of RM10/g or more is treated as evening pricing) are kept in the CSV but left out of this chart. KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price. Not affiliated with any bank. Not financial advice. Data and code: CC0.</p>
+  <section aria-labelledby="h-hist">
+    <div class="card">
+      <div class="sec-head"><div><h2 id="h-hist">Price history</h2><p id="hist-cap"></p></div></div>
+      <div class="filters" role="group" aria-label="Chart filters">
+        <div><span class="flabel">Run</span><span class="seg" id="f-session"></span></div>
+        <div><span class="flabel">Show</span><span class="seg" id="f-metric"></span></div>
+        <div><span class="flabel">Range</span><span class="seg" id="f-range"></span></div>
+      </div>
+      <ul class="legend" id="legend" aria-label="Accounts: click to show or hide" style="margin-top:12px"></ul>
+      <div class="chart-box" id="chart"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-time">
+    <div class="card">
+      <div class="sec-head"><div><h2 id="h-time">Best time of day to buy CIMB eGIA</h2><p>Average buy price at each run.</p></div></div>
+      <div class="insight" id="insight"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="table-title">
+    <div class="sec-head"><h2 id="table-title">Latest run in full</h2></div>
+    <div class="table-wrap"><table id="table"></table></div>
+
+    <details>
+      <summary>How this works</summary>
+      <ul>
+        <li>GitHub Actions reads each source at about 11:35am, 4pm and 10pm Malaysia time and appends the prices to <a href="data/prices.csv">prices.csv</a>. A late start keeps its slot name.</li>
+        <li>Sources: UOB's price feed and the official pages of Public Bank, CIMB, Bank Islam and BSN. rates.my supplies CIMB's daytime price, Maybank GIA and MIGA-i, and RHB. Where a bank's own page and rates.my both have a price, the bank's own page wins.</li>
+        <li>CIMB's own page shows only its 5:10pm evening price, and any CIMB price with a spread of RM10/g or more is evening pricing. Both are kept in the CSV but left out of the comparisons here, as are prices rates.my marks as estimated.</li>
+        <li>"Price time" is when the source says the price was set. Some pages stay unchanged for days.</li>
+        <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
+        <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Use the data</summary>
+      <p>CSV: <code>https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv</code> · latest run as JSON: <a href="data/latest.json">latest.json</a> · <a href="feed.xml">RSS</a>. The data and code are public domain (CC0).</p>
+    </details>
+  </section>
+
+  <footer>
+    <span>Not affiliated with any bank. Not financial advice.</span>
+    <span>Open data · CC0 · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
+  </footer>
 </main>
-
-<script>
-"use strict";
-const SERIES = [  // colour follows the account, never its rank
-  ["uob", "UOB", "--s1"], ["cimb", "CIMB eGIA", "--s2"], ["maybank", "Maybank GIA", "--s3"],
-  ["public-bank", "Public Bank", "--s4"], ["rhb", "RHB", "--s5"], ["maybank-miga-i", "Maybank MIGA-i", "--s6"],
-  ["bsn", "BSN", "--s7"], ["bank-islam", "Bank Islam", "--s8"],
-];
-const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const NAME = Object.fromEntries(SERIES.map(s => [s[0], s[1]]));
-const COLOR = Object.fromEntries(SERIES.map(s => [s[0], `var(${s[2]})`]));
-const state = { session: "am", metric: "price", range: 90, hidden: new Set() };
-let RUNS = [];      // [{t: Date, stamp, session, quotes: {key: row}}]
-
-function parseCSV(text) {
-  const rows = []; let row = [], field = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) { if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += c; }
-    else if (c === '"') q = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
-    else field += c;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  const head = rows.shift() || [];
-  return rows.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
-}
-
-function buildRuns(rows) {
-  const by = new Map();
-  for (const r of rows) {
-    if (r.estimated === "true" || r.after_hours === "true" || !NAME[r.key]) continue;
-    let run = by.get(r.run_at_myt);
-    if (!run) { run = { stamp: r.run_at_myt, session: r.session, t: new Date(r.run_at_myt.replace(" ", "T") + ":00+08:00"), quotes: {} }; by.set(r.run_at_myt, run); }
-    const held = run.quotes[r.key];
-    if (!held || (held.source !== "official" && r.source === "official")) run.quotes[r.key] = r;
-  }
-  return [...by.values()].sort((a, b) => a.t - b.t);
-}
-
-function lastRunPerDay(runs) {   // one point per day per session: the latest run that day
-  const m = new Map();
-  for (const r of runs) m.set(r.stamp.slice(0, 10), r);
-  return [...m.values()];
-}
-
-function value(run, key) {
-  const q = run.quotes[key]; if (!q) return null;
-  const p = +q.bank_sells_rm_g;
-  if (state.metric === "price") return p;
-  const floor = Math.min(...Object.values(run.quotes).map(x => +x.bank_sells_rm_g));
-  return (p / floor - 1) * 100;
-}
-const fmt = v => state.metric === "price" ? "RM" + v.toFixed(2) : (v === 0 ? "cheapest" : "+" + v.toFixed(2) + "%");
-
-function niceTicks(lo, hi, n = 5) {
-  const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
-  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
-  const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
-  return out;
-}
-
-function seg(id, opts, key, onChange) {
-  const el = document.getElementById(id); el.innerHTML = "";
-  for (const [val, label] of opts) {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
-    b.setAttribute("aria-pressed", String(state[key] === val));
-    b.onclick = () => { state[key] = val; onChange(); };
-    el.appendChild(b);
-  }
-}
-
-function render() {
-  seg("f-session", [["am", "Morning"], ["afternoon", "Afternoon"], ["overnight", "Overnight"]], "session", render);
-  seg("f-metric", [["price", "RM per gram"], ["pct", "% above cheapest"]], "metric", render);
-  seg("f-range", [[30, "30 days"], [90, "90 days"], [3650, "All"]], "range", render);
-
-  const cutoff = Date.now() - state.range * 864e5;
-  const runs = lastRunPerDay(RUNS.filter(r => r.session === state.session && r.t >= cutoff));
-  const label = { am: "morning", afternoon: "afternoon", overnight: "overnight" }[state.session];
-  document.getElementById("cap").textContent = (state.metric === "price"
-    ? "Buy price, RM per gram" : "% above the cheapest account in the same run") + ` (${label} runs)`;
-  renderLegend(); renderChart(runs); renderTiles(runs); renderTable(runs.at(-1));
-}
-
-function renderLegend() {
-  const ul = document.getElementById("legend"); ul.innerHTML = "";
-  for (const [key, name] of SERIES) {
-    const li = document.createElement("li"), b = document.createElement("button");
-    b.type = "button"; b.setAttribute("aria-pressed", String(!state.hidden.has(key)));
-    b.innerHTML = `<span class="sw" style="background:${COLOR[key]}"></span>${name}`;
-    b.onclick = () => { state.hidden.has(key) ? state.hidden.delete(key) : state.hidden.add(key); render(); };
-    li.appendChild(b); ul.appendChild(li);
-  }
-}
-
-function renderChart(runs) {
-  const box = document.getElementById("chart"), tip = document.getElementById("tip");
-  const keys = SERIES.map(s => s[0]).filter(k => !state.hidden.has(k));
-  const pts = runs.flatMap(r => keys.map(k => value(r, k)).filter(v => v !== null));
-  if (!runs.length || !pts.length) { box.innerHTML = `<div class="empty">No ${state.session} runs in this range yet. The log started on 7 Dec 2026.</div>`; return; }
-  const W = 960, H = 380, m = { l: 64, r: 16, t: 10, b: 30 };
-  let lo = Math.min(...pts), hi = Math.max(...pts);
-  if (state.metric === "pct") lo = 0;
-  const pad = (hi - lo) * 0.08 || 1; const ticks = niceTicks(state.metric === "pct" ? 0 : lo - pad, hi + pad);
-  const y0 = ticks[0], y1 = ticks.at(-1);
-  const t0 = +runs[0].t, t1 = +runs.at(-1).t, single = t0 === t1;
-  const X = t => single ? (m.l + W - m.r) / 2 : m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
-  const Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
-  const yfmt = v => state.metric === "price" ? v.toFixed(0) : v.toFixed(1) + "%";
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of gold buy prices by account; the table below has the latest values">`;
-  s += `<g class="grid">` + ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("") + `</g>`;
-  s += `<g class="tick">` + ticks.map(v => `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${yfmt(v)}</text>`).join("") + `</g>`;
-  const xt = runs.length <= 6 ? runs : [0, .25, .5, .75, 1].map(f => runs[Math.round(f * (runs.length - 1))]);
-  s += `<g class="tick">` + [...new Set(xt)].map(r => `<text x="${X(+r.t)}" y="${H - 8}" text-anchor="middle">${r.t.toLocaleDateString("en-MY", { day: "numeric", month: "short", timeZone: "Asia/Kuala_Lumpur" })}</text>`).join("") + `</g>`;
-  s += `<line class="baseline" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
-  for (const k of keys) {
-    const p = runs.map(r => [X(+r.t), value(r, k)]).filter(d => d[1] !== null).map(([x, v]) => [x, Y(v)]);
-    if (!p.length) continue;
-    if (p.length > 1) s += `<path d="M${p.map(d => d.join(",")).join("L")}" fill="none" stroke="${COLOR[k]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (p.length <= 3) s += p.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${COLOR[k]}" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
-  }
-  s += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/><g id="dots"></g>`;
-  s += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" id="hit"/></svg>`;
-  box.innerHTML = s;
-
-  const svg = box.querySelector("svg"), xh = svg.querySelector("#xh"), dots = svg.querySelector("#dots");
-  const hide = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; };
-  svg.querySelector("#hit").addEventListener("pointermove", ev => {
-    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const run = runs.reduce((a, b) => Math.abs(X(+b.t) - loc.x) < Math.abs(X(+a.t) - loc.x) ? b : a);
-    const x = X(+run.t); xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.setAttribute("visibility", "visible");
-    const rows = keys.map(k => [k, value(run, k)]).filter(d => d[1] !== null).sort((a, b) => a[1] - b[1]);
-    dots.innerHTML = rows.map(([k, v]) => `<circle cx="${x}" cy="${Y(v)}" r="4.5" fill="${COLOR[k]}" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
-    tip.innerHTML = `<div class="t">${esc(run.stamp)} MYT</div>` + rows.map(([k, v]) =>
-      `<div class="r"><span><span class="sw" style="background:${COLOR[k]}"></span>${NAME[k]}</span><span>${fmt(v)}</span></div>`).join("");
-    tip.style.display = "block";
-    const fr = box.parentElement.getBoundingClientRect(), left = ev.clientX - fr.left + 14;
-    tip.style.left = Math.min(left, fr.width - tip.offsetWidth - 8) + "px";
-    tip.style.top = (ev.clientY - fr.top + 14) + "px";
-  });
-  svg.querySelector("#hit").addEventListener("pointerleave", hide);
-}
-
-function renderTiles(runs) {
-  const el = document.getElementById("tiles"), run = runs.at(-1);
-  if (!run) { el.innerHTML = ""; return; }
-  const ranked = Object.values(run.quotes).sort((a, b) => a.bank_sells_rm_g - b.bank_sells_rm_g);
-  const best = ranked[0], cimb = run.quotes.cimb, uob = run.quotes.uob;
-  const tile = (k, v, n) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
-  el.innerHTML = tile("Cheapest to buy", NAME[best.key], "RM" + (+best.bank_sells_rm_g).toFixed(2) + " per gram")
-    + tile("Narrowest spread", NAME[[...ranked].sort((a, b) => a.spread_pct - b.spread_pct)[0].key], "buy vs sell-back gap")
-    + (cimb && uob ? tile("CIMB vs UOB", (g => (g >= 0 ? "+" : "") + g.toFixed(2) + "%")((cimb.bank_sells_rm_g / uob.bank_sells_rm_g - 1) * 100), "buy price gap, same run") : "")
-    + tile("Last run", esc(run.stamp.slice(11)), esc(run.stamp.slice(0, 10)) + " MYT");
-}
-
-function renderTable(run) {
-  const el = document.getElementById("table");
-  document.getElementById("table-title").textContent = run ? `Latest ${state.session === "am" ? "morning" : state.session} run (${run.stamp} MYT)` : "Latest run";
-  if (!run) { el.innerHTML = ""; return; }
-  const ranked = Object.values(run.quotes).sort((a, b) => a.bank_sells_rm_g - b.bank_sells_rm_g);
-  const floor = +ranked[0].bank_sells_rm_g;
-  el.innerHTML = `<thead><tr><th>#</th><th>Account</th><th class="num">You buy at</th><th class="num">You sell at</th><th class="num">Spread</th><th class="num">vs cheapest</th><th>Price time (source)</th></tr></thead><tbody>`
-    + ranked.map((q, i) => `<tr><td>${i + 1}</td><td><span class="sw" style="background:${COLOR[q.key]}"></span> ${NAME[q.key]}</td>`
-      + `<td class="num">RM${(+q.bank_sells_rm_g).toFixed(2)}</td><td class="num">RM${(+q.bank_buys_rm_g).toFixed(2)}</td>`
-      + `<td class="num">${(+q.spread_pct).toFixed(1)}%</td><td class="num">${i === 0 ? "cheapest" : "+" + ((q.bank_sells_rm_g / floor - 1) * 100).toFixed(2) + "%"}</td>`
-      + `<td>${esc(q.quoted_at)} (${esc(q.source)})</td></tr>`).join("") + `</tbody>`;
-}
-
-fetch("data/prices.csv", { cache: "no-store" }).then(r => r.text()).then(t => {
-  RUNS = buildRuns(parseCSV(t));
-  const latest = RUNS.at(-1); if (latest && !RUNS.some(r => r.session === "am")) state.session = latest.session;
-  render();
-}).catch(() => { document.getElementById("chart").innerHTML = `<div class="empty">Could not load data/prices.csv.</div>`; });
-</script>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "name": "Malaysia gold account prices",
+  "short_name": "Gold prices",
+  "description": "Which Malaysian bank gold account is cheapest today.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#15120c",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

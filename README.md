@@ -6,9 +6,9 @@ A free, open log of the gold prices that Malaysian banks publish for their gold 
 
 | Run (Malaysia time) | Session |
 |---|---|
-| about 10:07 | `am` |
-| about 15:07 | `afternoon` |
-| about 23:07 | `overnight` |
+| about 11:35 am | `am` |
+| about 4:00 pm | `afternoon` |
+| about 10:00 pm | `overnight` |
 
 GitHub can start scheduled runs a few minutes to an hour late. `run_at_myt` records when each run actually happened.
 
@@ -20,7 +20,7 @@ GitHub can start scheduled runs a few minutes to an hour late. `run_at_myt` reco
 | Column | Meaning |
 |---|---|
 | `run_at_myt` | When this log read the page (Malaysia time) |
-| `session` | `am` (06:00–11:59), `afternoon` (12:00–17:59) or `overnight` |
+| `session` | The schedule slot: `am` (11:35 run; any run 06:00–15:29), `afternoon` (4pm run; 15:30–21:29) or `overnight` (10pm run; 21:30–05:59) |
 | `key` | Stable id for the account, e.g. `uob`, `maybank-miga-i` |
 | `source` | `official` (the bank's own page) or `rates.my` (aggregator) |
 | `bank_sells_rm_g` | What a customer **pays to buy** 1 gram (RM) |

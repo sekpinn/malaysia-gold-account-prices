@@ -118,12 +118,16 @@ class FetchTests(unittest.TestCase):
 
 
 class ReportTests(unittest.TestCase):
-    def test_session_by_malaysia_hour(self) -> None:
+    def test_session_by_schedule_slot(self) -> None:
         utc = timezone.utc
-        self.assertEqual(report.session(datetime(2026, 12, 7, 2, 7, tzinfo=utc)), "am")  # 10:07 MYT
-        self.assertEqual(report.session(datetime(2026, 12, 7, 7, 7, tzinfo=utc)), "afternoon")  # 15:07
-        self.assertEqual(report.session(datetime(2026, 12, 7, 15, 7, tzinfo=utc)), "overnight")  # 23:07
-        self.assertEqual(report.session(datetime(2026, 12, 6, 20, 0, tzinfo=utc)), "overnight")  # 04:00
+        myt = lambda h, m: datetime(2026, 12, 7, (h - 8) % 24, m, tzinfo=utc)  # noqa: E731
+        self.assertEqual(report.session(myt(11, 35)), "am")
+        self.assertEqual(report.session(myt(12, 40)), "am")  # a late 11:35 run is still the 11:35 run
+        self.assertEqual(report.session(myt(16, 0)), "afternoon")
+        self.assertEqual(report.session(myt(17, 30)), "afternoon")
+        self.assertEqual(report.session(myt(22, 0)), "overnight")
+        self.assertEqual(report.session(myt(2, 30)), "overnight")
+        self.assertEqual(report.session(myt(9, 0)), "am")  # a manual morning run
 
     def test_summary_ranks_in_percent_and_skips_estimated(self) -> None:
         q = parsers.parse_ratesmy(RATESMY_HTML)
@@ -132,6 +136,29 @@ class ReportTests(unittest.TestCase):
         self.assertIn("2. CIMB", text)
         self.assertIn("+0.26%", text)
         self.assertNotIn("MBSB", text)
+
+
+class FeedTests(unittest.TestCase):
+    def _rows(self) -> list[dict]:
+        q = parsers.parse_ratesmy(RATESMY_HTML)
+        rows = report.csv_rows(q, "am", "2026-12-08 11:35") + report.csv_rows(q, "overnight", "2026-12-07 22:00")
+        return [dict(zip(report.CSV_HEADER, r)) for r in rows]
+
+    def test_feed_has_one_item_per_run_newest_first(self) -> None:
+        import xml.etree.ElementTree as ET
+
+        root = ET.fromstring(report.feed_xml(self._rows(), "https://example.org/"))
+        items = root.findall("./channel/item")
+        self.assertEqual(len(items), 2)
+        self.assertIn("11:35am run", items[0].findtext("title"))
+        self.assertIn("UOB cheapest", items[0].findtext("title"))
+        self.assertIn("CIMB vs UOB: +0.26%", items[0].findtext("description"))
+
+    def test_badge_summary(self) -> None:
+        q = parsers.parse_ratesmy(RATESMY_HTML)
+        s = report.badge_summary(q)
+        self.assertEqual(s["cheapest"], "UOB RM494.10")
+        self.assertEqual(s["cimb_vs_uob"], "+0.26%")
 
 
 if __name__ == "__main__":

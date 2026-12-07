@@ -14,11 +14,13 @@ CSV_HEADER = [
 
 
 def session(run_at: datetime) -> str:
-    """am = 06:00-11:59 MYT, afternoon = 12:00-17:59, overnight = the rest."""
-    hour = run_at.astimezone(MYT).hour
-    if 6 <= hour < 12:
+    """Name a run by its schedule slot (11:35, 16:00, 22:00 MYT), so a late start keeps its name:
+    am = 06:00-15:29 MYT, afternoon = 15:30-21:29, overnight = 21:30-05:59."""
+    local = run_at.astimezone(MYT)
+    minutes = local.hour * 60 + local.minute
+    if 6 * 60 <= minutes < 15 * 60 + 30:
         return "am"
-    if 12 <= hour < 18:
+    if 15 * 60 + 30 <= minutes < 21 * 60 + 30:
         return "afternoon"
     return "overnight"
 
@@ -64,3 +66,54 @@ def summary(quotes: list[Quote], sess: str, stamp: str, failures: list[str] | No
     if failures:
         lines.append("Could not read: " + ", ".join(failures))
     return "\n".join(lines)
+
+
+SESSION_LABEL = {"am": "11:35am", "afternoon": "4pm", "overnight": "10pm"}
+
+
+def badge_summary(quotes: list[Quote]) -> dict[str, str]:
+    """Short strings for README badges (shields.io reads them from latest.json)."""
+    ranked = comparable(quotes)
+    out = {"cheapest": f"{ranked[0].label} RM{ranked[0].bank_sells:.2f}" if ranked else "n/a"}
+    by_key = {q.key: q for q in ranked}
+    if "cimb" in by_key and "uob" in by_key:
+        out["cimb_vs_uob"] = f"{(by_key['cimb'].bank_sells / by_key['uob'].bank_sells - 1) * 100:+.2f}%"
+    else:
+        out["cimb_vs_uob"] = "n/a"
+    return out
+
+
+def _quotes_from_rows(rows: list[dict]) -> list[Quote]:
+    return [Quote(r["key"], r["provider"] + (" MIGA-i" if r["key"].endswith("miga-i") else ""),
+                  r["provider"], r["product"], r["source"], float(r["bank_sells_rm_g"]),
+                  float(r["bank_buys_rm_g"]), r["quoted_at"], r["estimated"] == "true",
+                  r["after_hours"] == "true") for r in rows]
+
+
+def feed_xml(rows: list[dict], site: str, limit: int = 60) -> str:
+    """RSS 2.0: one item per run, newest first."""
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+
+    runs: dict[str, list[dict]] = {}
+    for r in rows:
+        runs.setdefault(r["run_at_myt"], []).append(r)
+    items = []
+    for stamp in sorted(runs, reverse=True)[:limit]:
+        group = runs[stamp]
+        quotes = _quotes_from_rows(group)
+        ranked = comparable(quotes)
+        sess = group[0]["session"]
+        when = datetime.strptime(stamp, "%Y-%m-%d %H:%M").replace(tzinfo=MYT)
+        head = f"{ranked[0].label} cheapest at RM{ranked[0].bank_sells:.2f}" if ranked else "no daytime prices"
+        title = f"{SESSION_LABEL.get(sess, sess)} run, {when:%d %b %Y}: {head}"
+        items.append(
+            f"<item><title>{escape(title)}</title><link>{escape(site)}</link>"
+            f"<guid isPermaLink=\"false\">gold-{escape(stamp)}</guid>"
+            f"<pubDate>{format_datetime(when)}</pubDate>"
+            f"<description>{escape(summary(quotes, SESSION_LABEL.get(sess, sess), stamp))}</description></item>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+            "<title>Malaysia gold account prices</title>"
+            f"<link>{escape(site)}</link>"
+            "<description>Which Malaysian bank gold account is cheapest, at 11:35am, 4pm and 10pm daily.</description>"
+            + "".join(items) + "</channel></rss>\n")

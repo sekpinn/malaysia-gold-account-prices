@@ -25,7 +25,9 @@ SOURCES = [
     ("rates.my", "https://rates.my/gold-prices", parsers.parse_ratesmy),
 ]
 
-DATA = Path(__file__).resolve().parent / "data"
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+SITE = "https://sekpinn.github.io/malaysia-gold-account-prices/"
 log = logging.getLogger("scrape")
 
 
@@ -52,10 +54,13 @@ def save(quotes: list[parsers.Quote], sess: str, stamp: str) -> None:
         if new_file:
             writer.writerow(report.CSV_HEADER)
         writer.writerows(report.csv_rows(quotes, sess, stamp))
-    latest = {"run_at_myt": stamp, "session": sess,
+    latest = {"run_at_myt": stamp, "session": sess, "summary": report.badge_summary(quotes),
               "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
                          for row in report.csv_rows(quotes, sess, stamp)]}
     (DATA / "latest.json").write_text(json.dumps(latest, indent=1), encoding="utf-8")
+    with prices.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    (ROOT / "feed.xml").write_text(report.feed_xml(rows, SITE), encoding="utf-8")
 
 
 def main() -> int:
@@ -68,7 +73,7 @@ def main() -> int:
         telegram.send(f"Gold price log ({sess}): every source failed - check the GitHub Actions run.")
         return 1
     save(quotes, sess, stamp)
-    text = report.summary(quotes, sess, stamp, failures)
+    text = report.summary(quotes, report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
     log.info("\n%s", text)
     telegram.send(text)
     return 0

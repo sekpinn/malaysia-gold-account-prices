@@ -3,9 +3,9 @@ name: Log gold account prices
 on:
   schedule:
     # GitHub cron is UTC and often starts a little late. Malaysia time = UTC + 8.
-    - cron: "7 2 * * *"   # 10:07 MYT  (am)
-    - cron: "7 7 * * *"   # 15:07 MYT  (afternoon)
-    - cron: "7 15 * * *"  # 23:07 MYT  (overnight)
+    - cron: "35 3 * * *"  # 11:35 MYT  (am)
+    - cron: "0 8 * * *"   # 16:00 MYT  (afternoon)
+    - cron: "0 14 * * *"  # 22:00 MYT  (overnight)
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test parsers
-        run: python -m unittest discover -s tests
+      - name: Test
+        run: |
+          python -m unittest discover -s tests
+          node --test tests/test_data.mjs
 
       - name: Scrape
         env:
@@ -39,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data feed.xml
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "data: $(TZ=Asia/Kuala_Lumpur date '+%Y-%m-%d %H:%M') MYT"
           git pull --rebase
