@@ -10,7 +10,9 @@ A free, open log of the gold prices that Malaysian banks publish for their gold 
 | about 4:00 pm | `afternoon` |
 | about 10:00 pm | `overnight` |
 
-GitHub can start scheduled runs late or occasionally skip one, so each reading has three tries within an hour (never on the hour, when GitHub is busiest); once one has logged the reading, the others do nothing. `run_at_myt` records when each run actually happened.
+GitHub can start scheduled runs late or occasionally skip one, so each reading has three tries within an hour (never on the hour, when GitHub is busiest); once one has logged the reading, the others do nothing.
+
+GitHub's cron also stayed silent for this new repository, so the main timer is `clock.yml`: a chain of ticks about 41 minutes apart, each held by the 40-minute wait timer on the `clock` environment (no runner is used while waiting). A tick that wakes up to 45 minutes before a reading sleeps until that minute and starts the price run; every price run restarts the clock if no tick is waiting. Cron stays as a second trigger; duplicates do nothing. `run_at_myt` records when each run actually happened.
 
 ## Data
 
