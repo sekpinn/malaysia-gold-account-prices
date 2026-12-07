@@ -194,7 +194,18 @@ function renderSources(latest) {
 }
 
 /* ---------- Boot ---------- */
+
+// The address is put together here so it is not sitting whole in the page for spam crawlers.
+function wireMail() {
+  const a = document.getElementById("mail");
+  if (!a) return;
+  const addr = `${a.dataset.u}@${a.dataset.d}`;
+  a.href = `mailto:${addr}?subject=${encodeURIComponent("Gold Sheet")}`;
+  a.textContent = addr;
+}
+
 async function main() {
+  wireMail();
   initTip();
   readHash();
   wireCalc();

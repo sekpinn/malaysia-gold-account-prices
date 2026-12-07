@@ -108,7 +108,7 @@
       <details>
         <summary>Notes</summary>
         <ul>
-          <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with a backup run 40 minutes later in case one is skipped. Each reading is appended to <a href="data/prices.csv">prices.csv</a>.</li>
+          <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with two more tries within the hour in case GitHub skips one. Each reading is appended to <a href="data/prices.csv">prices.csv</a>.</li>
           <li>Bank pages: UOB, Public Bank, CIMB (eGIA, CIMB Clicks), Maybank (GIA and MIGA-i below 100 g), RHB (Paper Gold and iGold), Bank Islam and BSN. Maybank's page often refuses automated requests; rates.my covers it then.</li>
           <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
           <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
@@ -122,8 +122,16 @@
   </main>
 
   <footer class="foot">
-    <span>Not affiliated with any bank. Not financial advice.</span>
-    <span><a href="data/prices.csv">Download CSV</a> · <a href="feed.xml">RSS</a> · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
+    <div class="foot-small">
+      <span>Not affiliated with any bank. Not financial advice.</span>
+      <span><a href="data/prices.csv">Download CSV</a> · <a href="feed.xml">RSS</a> · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
+    </div>
+    <address class="sig">
+      <span class="sig-k">Compiled by</span>
+      <a class="sig-name" href="https://github.com/sekpinn">sekpinn</a>
+      <a class="sig-mail" id="mail" data-u="sekpinn" data-d="gmail.com">sekpinn at gmail.com</a>
+      <span class="sig-note">Spotted a wrong price, or want an account added? Write to me.</span>
+    </address>
   </footer>
 </div>
 <div class="tip" id="tip" role="status" aria-live="polite"></div>

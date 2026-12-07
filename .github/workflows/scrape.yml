@@ -2,14 +2,13 @@ name: Log gold account prices
 
 on:
   schedule:
-    # GitHub cron is UTC (Malaysia = UTC + 8) and sometimes starts late or skips a run.
-    # Each slot has a backup about 40 minutes later that does nothing if the main run worked.
-    - cron: "35 3 * * *"  # 11:35 MYT  (am)
-    - cron: "15 4 * * *"  # 12:15 MYT  backup
-    - cron: "0 8 * * *"   # 16:00 MYT  (afternoon)
-    - cron: "40 8 * * *"  # 16:40 MYT  backup
-    - cron: "0 14 * * *"  # 22:00 MYT  (overnight)
-    - cron: "40 14 * * *" # 22:40 MYT  backup
+    # GitHub cron is UTC (Malaysia = UTC + 8). GitHub can start a scheduled run late, or drop it
+    # when busy (worst on the hour), so each reading has three tries; once one has logged the
+    # reading, the later tries do nothing.
+    - cron: "35 3 * * *"   # 11:35 MYT  (am)
+    - cron: "5,35 4 * * *" # 12:05, 12:35 MYT  retries
+    - cron: "2,22,42 8 * * *"  # 16:02, 16:22, 16:42 MYT  (afternoon)
+    - cron: "2,22,42 14 * * *" # 22:02, 22:22, 22:42 MYT  (overnight)
   workflow_dispatch:
 
 permissions:
@@ -27,6 +26,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+
+      - name: Note the day
+        id: when
+        run: echo "day=$(TZ=Asia/Kuala_Lumpur date +%u%H%M)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v7
         with:
@@ -72,9 +75,10 @@ jobs:
           fi
 
       # GitHub switches off schedules in repos with no activity for 60 days. Re-enabling the
-      # workflow on every run resets that clock, so the log keeps running with nobody touching it.
+      # workflow once a week (Sunday night's first try) resets that clock, so the log keeps
+      # running with nobody touching it. The data commits count as activity too.
       - name: Keep the schedule switched on
-        if: always()
+        if: always() && github.event.schedule == '2,22,42 14 * * *' && github.run_attempt == 1 && startsWith(steps.when.outputs.day, '7')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scrape.yml/enable"
