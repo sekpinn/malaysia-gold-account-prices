@@ -1,9 +1,9 @@
 {
- "run_at_myt": "2026-12-07 13:05",
+ "run_at_myt": "2026-12-07 14:29",
  "session": "am",
  "summary": {
-  "cheapest": "UOB RM508.50",
-  "cimb_vs_uob": "+0.37%"
+  "cheapest": "CIMB eGIA RM508.40",
+  "cimb_vs_uob": "-0.02%"
  },
  "quotes": [
   {
@@ -28,10 +28,10 @@
    "bank_sells_rm_g": "518.3000",
    "bank_buys_rm_g": "498.4300",
    "spread_pct": "3.834",
-   "quoted_at": "07 December 2026 12:30 PM",
+   "quoted_at": "07 December 2026 02:00 PM",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 12:30",
+   "price_time_myt": "2026-12-07 14:00",
    "status": "used"
   },
   {
@@ -39,13 +39,13 @@
    "provider": "CIMB",
    "product": "eGIA (CIMB Clicks)",
    "source": "official",
-   "bank_sells_rm_g": "510.4000",
-   "bank_buys_rm_g": "501.0000",
-   "spread_pct": "1.842",
-   "quoted_at": "10:10 am, 7 Dec 2026, Monday",
+   "bank_sells_rm_g": "508.4000",
+   "bank_buys_rm_g": "499.0000",
+   "spread_pct": "1.849",
+   "quoted_at": "2:10 pm, 7 Dec 2026, Monday",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 10:10",
+   "price_time_myt": "2026-12-07 14:10",
    "status": "used"
   },
   {
@@ -53,13 +53,13 @@
    "provider": "RHB",
    "product": "MCA Precious Metals (Paper Gold)",
    "source": "official",
-   "bank_sells_rm_g": "520.6134",
-   "bank_buys_rm_g": "491.0843",
-   "spread_pct": "5.672",
-   "quoted_at": "01:00:02 PM, 07 DEC 2026",
+   "bank_sells_rm_g": "519.0245",
+   "bank_buys_rm_g": "489.5386",
+   "spread_pct": "5.681",
+   "quoted_at": "02:00:02 PM, 07 DEC 2026",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:00",
+   "price_time_myt": "2026-12-07 14:00",
    "status": "used"
   },
   {
@@ -74,20 +74,6 @@
    "estimated": "false",
    "after_hours": "false",
    "price_time_myt": "2026-12-07 08:30",
-   "status": "used"
-  },
-  {
-   "key": "bank-islam",
-   "provider": "Bank Islam",
-   "product": "Gold Account-i (BIGA-i)",
-   "source": "official",
-   "bank_sells_rm_g": "527.5200",
-   "bank_buys_rm_g": "502.6600",
-   "spread_pct": "4.713",
-   "quoted_at": "7 December 2026; 9:00am",
-   "estimated": "false",
-   "after_hours": "false",
-   "price_time_myt": "2026-12-07 09:00",
    "status": "used"
   },
   {
@@ -112,10 +98,10 @@
    "bank_sells_rm_g": "508.5000",
    "bank_buys_rm_g": "502.0000",
    "spread_pct": "1.278",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "agrees"
   },
   {
@@ -126,11 +112,11 @@
    "bank_sells_rm_g": "510.4000",
    "bank_buys_rm_g": "501.0000",
    "spread_pct": "1.842",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
-   "status": "agrees"
+   "price_time_myt": "2026-12-07 14:02",
+   "status": "differs"
   },
   {
    "key": "public-bank",
@@ -140,10 +126,10 @@
    "bank_sells_rm_g": "518.3000",
    "bank_buys_rm_g": "498.4300",
    "spread_pct": "3.834",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "agrees"
   },
   {
@@ -151,14 +137,14 @@
    "provider": "RHB",
    "product": "MCA Precious Metals (Gold)",
    "source": "rates.my",
-   "bank_sells_rm_g": "520.6400",
-   "bank_buys_rm_g": "491.1100",
+   "bank_sells_rm_g": "520.6100",
+   "bank_buys_rm_g": "491.0800",
    "spread_pct": "5.672",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
-   "status": "agrees"
+   "price_time_myt": "2026-12-07 14:02",
+   "status": "differs"
   },
   {
    "key": "maybank",
@@ -168,10 +154,24 @@
    "bank_sells_rm_g": "524.7100",
    "bank_buys_rm_g": "504.0800",
    "spread_pct": "3.932",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
+   "status": "used"
+  },
+  {
+   "key": "bank-islam",
+   "provider": "Bank Islam",
+   "product": "Gold Account-i (BIGA-i)",
+   "source": "rates.my",
+   "bank_sells_rm_g": "527.5200",
+   "bank_buys_rm_g": "502.6600",
+   "spread_pct": "4.713",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
+   "estimated": "false",
+   "after_hours": "false",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "used"
   },
   {
@@ -182,25 +182,11 @@
    "bank_sells_rm_g": "528.4100",
    "bank_buys_rm_g": "500.6100",
    "spread_pct": "5.261",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "agrees"
-  },
-  {
-   "key": "bank-islam",
-   "provider": "Bank Islam",
-   "product": "Gold Account-i (BIGA-i)",
-   "source": "rates.my",
-   "bank_sells_rm_g": "529.8300",
-   "bank_buys_rm_g": "505.2500",
-   "spread_pct": "4.639",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
-   "estimated": "true",
-   "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
-   "status": "estimated"
   },
   {
    "key": "maybank-miga-i",
@@ -210,10 +196,10 @@
    "bank_sells_rm_g": "533.3400",
    "bank_buys_rm_g": "502.2100",
    "spread_pct": "5.837",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "false",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "used"
   },
   {
@@ -224,10 +210,10 @@
    "bank_sells_rm_g": "533.6300",
    "bank_buys_rm_g": "505.2500",
    "spread_pct": "5.318",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "true",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "estimated"
   },
   {
@@ -238,10 +224,10 @@
    "bank_sells_rm_g": "549.0000",
    "bank_buys_rm_g": "505.2500",
    "spread_pct": "7.969",
-   "quoted_at": "7 Dec 2026, 1:02 PM MYT",
+   "quoted_at": "7 Dec 2026, 2:02 PM MYT",
    "estimated": "true",
    "after_hours": "false",
-   "price_time_myt": "2026-12-07 13:02",
+   "price_time_myt": "2026-12-07 14:02",
    "status": "estimated"
   }
  ]
