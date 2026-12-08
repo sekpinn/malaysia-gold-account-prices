@@ -102,7 +102,12 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/last-attempt-*.txt
           git commit -m 'Record scheduled price attempt'
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase
+            if git push; then exit 0; fi
+            sleep 2
+          done
+          exit 1
 
       - name: Scrape
         if: steps.reading.outputs.allowed == 'true'
@@ -119,8 +124,12 @@ jobs:
           git add data feed.xml
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "data: $(TZ=Asia/Kuala_Lumpur date '+%Y-%m-%d %H:%M') MYT"
-          git pull --rebase
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase
+            if git push; then exit 0; fi
+            sleep 2
+          done
+          exit 1
 
       # A bank page that changes or blocks GitHub would otherwise fail quietly. After a week with no
       # price for an account, open one issue (GitHub emails the owner); close it when prices return.
