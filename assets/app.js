@@ -24,6 +24,16 @@ function writeHash() {
 
 const todayMYT = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const slotTime = (day, i) => D.toDate(`${day} ${String(D.SCHEDULE_MYT[i][0]).padStart(2, "0")}:${String(D.SCHEDULE_MYT[i][1]).padStart(2, "0")}`);
+function todaysBoard() {
+  const day = todayMYT();
+  const board = D.dayBoard(RUNS, day);
+  D.SESSION_KEYS.forEach((slot, i) => {
+    const run = board[slot];
+    const elapsed = run && run.t - slotTime(day, i);
+    if (run && (elapsed < 0 || elapsed >= 160 * 60e3)) board[slot] = null;
+  });
+  return board;
+}
 const latestRun = () => [...RUNS].reverse().find(r => Object.keys(r.quotes).length) || null;
 const fullDate = day => `${D.weekday(day)}, ${D.dayLabel(day)} ${day.slice(0, 4)}`;
 const until = t => { const m = Math.max(0, Math.round((t - Date.now()) / 60e3)); return (m >= 60 ? `${Math.floor(m / 60)}h ` : "") + `${m % 60}m`; };
@@ -38,10 +48,10 @@ function renderMast(latest) {
   $("standfirst").textContent = `At the ${D.SESSIONS[latest.session]} reading` +
     (next ? `, ${next.name} is ${next.gapPct.toFixed(2)}% dearer and the dearest, ${worst.name}, is ${worst.gapPct.toFixed(2)}% above it.` : ".") +
     " Every price is read from the bank's own page and counted only if it was set today.";
-  const board = D.dayBoard(RUNS, latest.day);
-  const upcoming = D.SESSION_KEYS.findIndex((s, i) => !board[s] && slotTime(latest.day, i) > Date.now());
+  const board = todaysBoard();
+  const upcoming = D.SESSION_KEYS.findIndex((s, i) => !board[s] && slotTime(todayMYT(), i) > Date.now());
   $("readings").innerHTML = D.SESSION_KEYS.map((s, i) => {
-    const run = board[s], t = slotTime(latest.day, i);
+    const run = board[s], t = slotTime(todayMYT(), i);
     const cls = run ? (run === latest ? "done latest" : "done") : i === upcoming ? "next" : "";
     const note = run ? `read ${D.clock(run.stamp)}` : t > Date.now() ? `due in ${until(t)}` : "no reading";
     return `<li class="${cls}"><span class="pip"></span><b>${D.SESSIONS[s]}</b><span>${note}</span></li>`;
@@ -69,9 +79,9 @@ function boardCell(day, s, i, run, prevRun, key) {
 
 function renderBoard(latest) {
   if (!latest) return;
-  const day = latest.day, board = D.dayBoard(RUNS, day);
+  const day = todayMYT(), board = todaysBoard();
   const runs = D.SESSION_KEYS.map(s => board[s]);
-  const keys = D.SERIES.map(s => s[0]).filter(k => runs.some(r => r && r.quotes[k]))
+  const keys = D.SERIES.map(s => s[0])
     .sort((a, b) => (latest.quotes[a] ? +latest.quotes[a].bank_sells_rm_g : 1e9) - (latest.quotes[b] ? +latest.quotes[b].bank_sells_rm_g : 1e9));
   const lows = runs.map(r => (r ? Math.min(...keys.filter(k => r.quotes[k]).map(k => +r.quotes[k].bank_sells_rm_g)) : null));
   const head = D.SESSION_KEYS.map((s, i) => {
@@ -89,7 +99,7 @@ function renderBoard(latest) {
       [q.key, "You buy at", rm(+q.bank_sells_rm_g)], [null, "You sell back at", rm(+q.bank_buys_rm_g)],
       [null, "Price set", D.clock(q.price_time_myt)], [null, "Source", q.source === "official" ? "Bank page" : "rates.my"]]);
   });
-  const missing = D.SERIES.map(s => s[0]).filter(k => !keys.includes(k)).map(k => D.NAME[k]);
+  const missing = D.SERIES.map(s => s[0]).filter(k => !runs.some(r => r && r.quotes[k])).map(k => D.NAME[k]);
   $("board-note").textContent = missing.length ? `No price from today yet: ${missing.join(", ")}.` : "";
 }
 
@@ -221,6 +231,6 @@ async function main() {
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
   initHistory(state, RUNS, writeHash); renderInsight(); renderSources(latest);
-  setInterval(() => renderMast(latestRun()), 60e3);
+  setInterval(() => { renderMast(latestRun()); renderBoard(latestRun()); }, 60e3);
 }
 main();
