@@ -33,9 +33,15 @@ jobs:
               wait=$((due - now))
               if [ "$wait" -ge -1800 ] && [ "$wait" -le 2700 ]; then
                 if [ "$wait" -gt 0 ]; then echo "Reading $day $hm due in ${wait}s; waiting"; sleep "$wait"; fi
-                for try in 1 2 3 4 5; do gh workflow run scrape.yml -R "$R" -f once_per_slot=true && break; sleep 30; done
-                echo "Started the $hm reading"
-                exit 0
+                for try in 1 2 3 4 5; do
+                  if gh workflow run scrape.yml -R "$R" -f once_per_slot=true; then
+                    echo "Started the $hm reading"
+                    exit 0
+                  fi
+                  if [ "$try" -lt 5 ]; then sleep 30; fi
+                done
+                echo "::error::Could not start the $hm reading after five attempts"
+                exit 1
               fi
             done
           done
@@ -47,6 +53,13 @@ jobs:
           others=$(gh run list -R "$R" --workflow clock.yml --limit 20 --json databaseId,status \
             --jq '[.[] | select(.status != "completed" and .databaseId != ${{ github.run_id }})] | length')
           if [ "$others" = "0" ]; then
-            for try in 1 2 3 4 5; do gh workflow run clock.yml -R "$R" && break; sleep 30; done
-            echo "Next tick started"
+            for try in 1 2 3 4 5; do
+              if gh workflow run clock.yml -R "$R"; then
+                echo "Next tick started"
+                exit 0
+              fi
+              if [ "$try" -lt 5 ]; then sleep 30; fi
+            done
+            echo "::error::Could not start the next clock tick after five attempts"
+            exit 1
           else echo "A tick is already waiting"; fi
