@@ -45,13 +45,41 @@ jobs:
           python -m unittest discover -s tests
           node --test tests/test_data.mjs
 
+      - name: Check the reading window
+        id: reading
+        env:
+          CRON: ${{ github.event.schedule }}
+          CLOCK: ${{ inputs.once_per_slot }}
+        run: |
+          minute=$(TZ=Asia/Kuala_Lumpur date +%H%M)
+          case "$minute" in
+            113[5-9]|11[4-5][0-9]|12[0-5][0-9]) slot=am ;;
+            16[0-5][0-9]) slot=afternoon ;;
+            22[0-5][0-9]) slot=overnight ;;
+            *) slot=closed ;;
+          esac
+          case "$CRON" in
+            '35 3 * * *'|'5,35 4 * * *') expected=am ;;
+            '2,22,42 8 * * *') expected=afternoon ;;
+            '2,22,42 14 * * *') expected=overnight ;;
+            '') expected=$slot ;;
+            *) expected=unknown ;;
+          esac
+          if [[ -z "$CRON" && "$CLOCK" != true ]] || [[ "$slot" != closed && "$slot" == "$expected" ]]; then
+            echo 'allowed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping delayed reading at $minute MYT (expected $expected, current window $slot)"
+          fi
+
       - name: Scrape
+        if: steps.reading.outputs.allowed == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scrape.py ${{ (github.event_name == 'schedule' || inputs.once_per_slot) && '--once-per-slot' || '' }}
 
       - name: Commit data
+        if: steps.reading.outputs.allowed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,7 +92,7 @@ jobs:
       # A bank page that changes or blocks GitHub would otherwise fail quietly. After a week with no
       # price for an account, open one issue (GitHub emails the owner); close it when prices return.
       - name: Check nothing has gone quiet
-        if: always()
+        if: steps.reading.outputs.allowed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
