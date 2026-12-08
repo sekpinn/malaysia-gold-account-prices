@@ -1,6 +1,6 @@
 """Read every source once, append to data/prices.csv, write data/latest.json, optionally message Telegram.
 
-Exit code 1 only if no source could be read at all.
+Exit code 1 if no usable price could be collected.
 """
 from __future__ import annotations
 
@@ -90,6 +90,9 @@ def main() -> int:
     for j in judged:
         log.info("%-16s %-8s %9.2f  %-28s %s", j.quote.key, j.quote.source, j.quote.bank_sells,
                  j.quote.quoted_at[:28], j.status)
+    if not choose.used(judged):
+        log.error("No usable prices for this reading")
+        return 1
     save(judged, sess, stamp)
     text = report.summary(choose.used(judged), report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
     log.info("\n%s", text)
