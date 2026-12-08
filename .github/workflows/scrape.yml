@@ -2,15 +2,21 @@ name: Log gold account prices
 
 on:
   schedule:
-    # GitHub cron is UTC (Malaysia = UTC + 8). GitHub can start a scheduled run late, or drop it
-    # when busy (worst on the hour), so each reading has three tries; once one has logged the
-    # reading, the later tries do nothing.
-    - cron: "35 3 * * *"   # 11:35 MYT  (am)
-    - cron: "5,35 4 * * *" # 12:05, 12:35 MYT  retries
-    - cron: "2,22,42 8 * * *"  # 16:02, 16:22, 16:42 MYT  (afternoon)
-    - cron: "2,22,42 14 * * *" # 22:02, 22:22, 22:42 MYT  (overnight)
+    # UTC. One primary and two hourly retries for each Malaysia-time reading.
+    - cron: "35 3 * * *"
+    - cron: "35 4 * * *"
+    - cron: "35 5 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 9 * * *"
+    - cron: "0 10 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 15 * * *"
+    - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
+      due_at:
+        description: "Scheduled attempt (Unix seconds, supplied by the clock)"
+        type: string
       once_per_slot:
         description: "Skip if this reading is already logged (the clock sets this)"
         type: boolean
@@ -31,6 +37,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
 
       - name: Note the day
         id: when
@@ -49,34 +57,59 @@ jobs:
         id: reading
         env:
           CRON: ${{ github.event.schedule }}
-          CLOCK: ${{ inputs.once_per_slot }}
+          DUE_AT: ${{ inputs.due_at }}
         run: |
-          minute=$(TZ=Asia/Kuala_Lumpur date +%H%M)
-          case "$minute" in
-            113[5-9]|11[4-5][0-9]|12[0-5][0-9]) slot=am ;;
-            16[0-5][0-9]) slot=afternoon ;;
-            22[0-5][0-9]) slot=overnight ;;
-            *) slot=closed ;;
-          esac
-          case "$CRON" in
-            '35 3 * * *'|'5,35 4 * * *') expected=am ;;
-            '2,22,42 8 * * *') expected=afternoon ;;
-            '2,22,42 14 * * *') expected=overnight ;;
-            '') expected=$slot ;;
-            *) expected=unknown ;;
-          esac
-          if [[ -z "$CRON" && "$CLOCK" != true ]] || [[ "$slot" != closed && "$slot" == "$expected" ]]; then
-            echo 'allowed=true' >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipping delayed reading at $minute MYT (expected $expected, current window $slot)"
-          fi
+          python - <<'PY'
+          import csv, os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          zone = timezone(timedelta(hours=8))
+          now = datetime.now(zone)
+          slots = {'am': (11, 35), 'afternoon': (16, 0), 'overnight': (22, 0)}
+          for day in (now.date(), now.date() - timedelta(days=1)):
+              for slot, (hour, minute) in slots.items():
+                  start = now.replace(year=day.year, month=day.month, day=day.day, hour=hour, minute=minute, second=0, microsecond=0)
+                  for attempt in range(3):
+                      due = start + timedelta(hours=attempt)
+                      utc = due.astimezone(timezone.utc)
+                      if os.environ['CRON'] and os.environ['CRON'] != f'{utc.minute} {utc.hour} * * *':
+                          continue
+                      if os.environ['DUE_AT'] and str(int(due.timestamp())) != os.environ['DUE_AT']:
+                          continue
+                      if not timedelta(0) <= now - due < timedelta(minutes=40):
+                          continue
+                      with open('data/prices.csv', newline='') as f:
+                          if any(r['session'] == slot and r['status'] == 'used' and start.strftime('%Y-%m-%d %H:%M') <= r['run_at_myt'] <= now.strftime('%Y-%m-%d %H:%M') for r in csv.DictReader(f)):
+                              print('Already collected', day, slot)
+                              raise SystemExit
+                      marker = Path(f'data/last-attempt-{slot}.txt')
+                      key = due.isoformat()
+                      if marker.exists() and marker.read_text().strip() == key:
+                          print('Already attempted', key)
+                          raise SystemExit
+                      marker.write_text(key + '\n')
+                      with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                          print('allowed=true', file=out)
+                      print('Collecting', day, slot, 'attempt', attempt + 1)
+                      raise SystemExit
+          print('Outside the scheduled attempt window')
+          PY
+
+      - name: Record attempt before contacting sources
+        if: steps.reading.outputs.allowed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/last-attempt-*.txt
+          git commit -m 'Record scheduled price attempt'
+          git push
 
       - name: Scrape
         if: steps.reading.outputs.allowed == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scrape.py ${{ (github.event_name == 'schedule' || inputs.once_per_slot) && '--once-per-slot' || '' }}
+        run: python scrape.py
 
       - name: Commit data
         if: steps.reading.outputs.allowed == 'true'
@@ -111,7 +144,7 @@ jobs:
       # workflow once a week (Sunday night's first try) resets that clock, so the log keeps
       # running with nobody touching it. The data commits count as activity too.
       - name: Keep the schedule switched on
-        if: always() && github.event.schedule == '2,22,42 14 * * *' && github.run_attempt == 1 && startsWith(steps.when.outputs.day, '7')
+        if: always() && github.event.schedule == '0 14 * * *' && github.run_attempt == 1 && startsWith(steps.when.outputs.day, '7')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scrape.yml/enable"
