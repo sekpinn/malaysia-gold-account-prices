@@ -4,13 +4,13 @@
 
 A free, open log of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
 
-| Run (Malaysia time) | Session |
-|---|---|
-| about 11:35 am | `am` |
-| about 4:00 pm | `afternoon` |
-| about 10:00 pm | `overnight` |
+| Reading (Malaysia time) | First pull | First retry | Final retry |
+|---|---|---|---|
+| Morning | 11:35 am | 12:35 pm | 1:35 pm |
+| Afternoon | 4:00 pm | 5:00 pm | 6:00 pm |
+| Overnight | 10:00 pm | 11:00 pm | Midnight the following day |
 
-GitHub can start scheduled runs late or occasionally skip one, so each reading has three tries within an hour (never on the hour, when GitHub is busiest); once one has logged the reading, the others do nothing.
+GitHub can delay a start. Each attempt accepts a start within 40 minutes of its target. Once a reading publishes at least one usable price, its remaining retries skip. Missing accounts stay blank. After three unsuccessful attempts the reading stays blank, and the next reading starts on its own schedule.
 
 GitHub's cron also stayed silent for this new repository, so the main timer is `clock.yml`: a chain of ticks about 41 minutes apart, each held by the 40-minute wait timer on the `clock` environment (no runner is used while waiting). A tick that wakes up to 45 minutes before a reading sleeps until that minute and starts the price run; every price run restarts the clock if no tick is waiting. Cron stays as a second trigger; duplicates do nothing. `run_at_myt` records when each run actually happened.
 
