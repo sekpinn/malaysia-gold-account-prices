@@ -28,13 +28,13 @@ jobs:
         run: |
           now=$(date +%s)
           for day in $(TZ=Asia/Kuala_Lumpur date +%F) $(TZ=Asia/Kuala_Lumpur date -d tomorrow +%F); do
-            for hm in 11:35 16:00 22:00; do
+            for hm in 00:00 11:35 12:35 13:35 16:00 17:00 18:00 22:00 23:00; do
               due=$(TZ=Asia/Kuala_Lumpur date -d "$day $hm" +%s)
               wait=$((due - now))
               if [ "$wait" -ge -1800 ] && [ "$wait" -le 2700 ]; then
                 if [ "$wait" -gt 0 ]; then echo "Reading $day $hm due in ${wait}s; waiting"; sleep "$wait"; fi
                 for try in 1 2 3 4 5; do
-                  if gh workflow run scrape.yml -R "$R" -f once_per_slot=true; then
+                  if gh workflow run scrape.yml -R "$R" -f once_per_slot=true -f due_at="$due"; then
                     echo "Started the $hm reading"
                     exit 0
                   fi
