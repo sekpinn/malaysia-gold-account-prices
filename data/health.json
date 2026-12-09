@@ -1,7 +1,7 @@
 {
  "bank-islam": {
-  "official": "2026-12-08",
-  "used": "2026-12-08"
+  "official": "2026-12-09",
+  "used": "2026-12-09"
  },
  "bsn": {
   "official": "2026-12-09",
@@ -11,10 +11,18 @@
   "official": "2026-12-09",
   "used": "2026-12-09"
  },
+ "easigold": {
+  "official": "2026-12-09",
+  "used": "2026-12-09"
+ },
  "maybank": {
   "used": "2026-12-09"
  },
  "maybank-miga-i": {
+  "used": "2026-12-09"
+ },
+ "muamalat": {
+  "official": "2026-12-09",
   "used": "2026-12-09"
  },
  "public-bank": {
