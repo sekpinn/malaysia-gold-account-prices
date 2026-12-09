@@ -1,2 +1,3 @@
 *.cms binary
 *.sh text eol=lf
+history/*.csv text eol=lf

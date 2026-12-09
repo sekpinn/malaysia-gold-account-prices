@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -10,7 +11,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from . import choose, report
+from . import benchmark, choose, report
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -50,7 +51,7 @@ def prepare():
     release = api(RELEASES + "/tags/current-readings")
     readings = json.loads(release["body"])["readings"]
     for reading in readings:
-        seal_reading(reading)
+        record_reading(reading)
     with (DATA / "current-check.csv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=report.CSV_HEADER)
         writer.writeheader()
@@ -62,7 +63,37 @@ def prepare():
 def seal():
     path = DATA / "latest.json"
     reading = json.loads(path.read_text(encoding="utf-8"))
+    record_reading(reading)
+
+
+def record_reading(reading):
     seal_reading(reading)
+    publish_history(reading)
+
+
+def append_reading(path, fields, reading, rows):
+    # Both files get their own duplicate check so an interrupted write can be retried.
+    with path.open(encoding="utf-8", newline="") as file:
+        if any(row["run_at_myt"] == reading["run_at_myt"] and row["session"] == reading["session"]
+               for row in csv.DictReader(file)):
+            return
+    temporary = path.with_suffix(".tmp")
+    with path.open("rb") as original, temporary.open("wb") as updated:
+        shutil.copyfileobj(original, updated)
+    with temporary.open("a", encoding="utf-8", newline="") as file:
+        csv.DictWriter(file, fieldnames=fields, lineterminator="\n").writerows(rows)
+    temporary.replace(path)
+
+
+def publish_history(reading):
+    history = ROOT / "history"
+    if not history.exists():
+        return
+    stamp = {"run_at_myt": reading["run_at_myt"], "session": reading["session"]}
+    rows = [dict(quote, **stamp) for quote in reading["quotes"]]
+    append_reading(history / "bank-prices.csv", report.CSV_HEADER, reading, rows)
+    if reading.get("benchmark"):
+        append_reading(history / "gold-benchmark.csv", benchmark.FIELDS, reading, [reading["benchmark"]])
 
 
 def seal_reading(reading):

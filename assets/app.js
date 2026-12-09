@@ -1,4 +1,5 @@
 // Gold Sheet page. Data rules live in data.js; the history chart in chart.js; helpers in ui.js.
+import { initHistory } from "./chart.js";
 import * as D from "./data.js";
 import { $, color, rm, pct, mark, who, initTip, hover } from "./ui.js";
 
@@ -245,6 +246,7 @@ async function main() {
   }
   wireCalc();
   await refreshReadings();
+  loadHistory();
   setInterval(() => {
     if (!document.hidden) refreshReadings();
   }, 5 * 60e3);
@@ -252,6 +254,25 @@ async function main() {
     if (!document.hidden && Date.now() - lastAttempt >= 60000) refreshReadings();
   });
   setInterval(() => { renderMast(latestRun()); renderBoard(latestRun()); }, 60e3);
+}
+
+let historicalRuns;
+
+async function getHistory() {
+  if (!historicalRuns) {
+    const response = await fetch("history/bank-prices.csv", { cache: "no-cache", signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error(response.status);
+    historicalRuns = D.buildRuns(D.parseCSV(await response.text()));
+  }
+  return historicalRuns;
+}
+
+async function loadHistory() {
+  try {
+    initHistory(state, await getHistory(), writeHash);
+  } catch {
+    $("hist-cap").textContent = "The chart is temporarily unavailable. You can try the CSV links.";
+  }
 }
 
 let refreshing = false;
@@ -262,21 +283,34 @@ async function refreshReadings() {
   refreshing = true;
   lastAttempt = Date.now();
   let readings;
+  let fallback = false;
   try {
     const res = await fetch("https://api.github.com/repos/sekpinn/malaysia-gold-account-prices/releases/tags/current-readings", { cache: "no-cache", signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     readings = JSON.parse((await res.json()).body).readings;
     if (!Array.isArray(readings) || !readings.length) throw new Error("no published readings");
-    RUNS = D.buildRuns(readings.flatMap(r => r.quotes.map(q => ({...q, session: r.session, run_at_myt: r.run_at_myt}))));
-  } catch (err) {
-    $("sync-status").textContent = RUNS.length ? "Showing the last loaded reading. Refresh will retry automatically." : "Waiting for price data. Refresh will retry automatically.";
-    return;
+    const runs = D.buildRuns(readings.flatMap(r => r.quotes.map(q => ({...q, session: r.session, run_at_myt: r.run_at_myt}))));
+    if (!runs.some(r => Object.keys(r.quotes).length)) throw new Error("no usable quotes");
+    RUNS = runs;
+  } catch {
+    try {
+      if (!RUNS.length) {
+        const archive = await getHistory();
+        const recent = [...archive].reverse().find(r => Object.keys(r.quotes).length);
+        if (!recent) throw new Error("no saved reading");
+        RUNS = archive.filter(r => r.day === recent.day);
+      }
+      fallback = true;
+    } catch {
+      $("sync-status").textContent = "Waiting for price data. Refresh will retry automatically.";
+      return;
+    }
   } finally {
     refreshing = false;
   }
-  $("sync-status").textContent = "";
+  $("sync-status").textContent = fallback ? "Showing the last available reading. Refresh will retry automatically." : "";
   const latest = latestRun();
-  renderGoldReadings(latest, readings.map(r => r.benchmark).filter(Boolean));
+  if (!fallback) renderGoldReadings(latest, readings.map(r => r.benchmark).filter(Boolean));
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
   renderSources(latest);

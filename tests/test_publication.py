@@ -51,3 +51,24 @@ class RecoveryTests(unittest.TestCase):
              mock.patch.object(publication.time, "sleep") as pause:
             self.assertEqual(publication.api("https://api.github.com"), {"id": 1})
             pause.assert_called_once()
+
+    def test_public_download_is_idempotent_after_partial_write(self):
+        import csv
+        from gold_log import benchmark, report
+
+        reading = {"session": "am", "run_at_myt": "2026-12-09 11:35", "quotes": [{"key": "uob"}],
+                   "benchmark": {"run_at_myt": "2026-12-09 11:35", "session": "am", "myr_per_gram": "500"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "history"
+            folder.mkdir()
+            bank = folder / "bank-prices.csv"
+            gold = folder / "gold-benchmark.csv"
+            bank.write_text(",".join(report.CSV_HEADER) + "\n")
+            gold.write_text(",".join(benchmark.FIELDS) + "\n")
+            with mock.patch.object(publication, "ROOT", Path(tmp)):
+                publication.append_reading(bank, report.CSV_HEADER, reading, [
+                    {"run_at_myt": reading["run_at_myt"], "session": "am", "key": "uob"}])
+                publication.publish_history(reading)
+                publication.publish_history(reading)
+            self.assertEqual(len(list(csv.DictReader(bank.read_text().splitlines()))), 1)
+            self.assertEqual(len(list(csv.DictReader(gold.read_text().splitlines()))), 1)

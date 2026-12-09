@@ -16,11 +16,14 @@ GitHub's cron also stayed silent for this new repository, so the main timer is `
 
 A separate heartbeat workflow checks the clock every four hours, restarts a stopped chain, and fails visibly in Actions if the public feed goes 36 weekday hours without a reading. The collector contacts independent sources concurrently. Before replacing the displayed trading day it recovers any missing encrypted archives from the current snapshot. A successful snapshot update followed by an interrupted Git push can therefore be repaired on the next job without collecting different prices. An open page checks for new readings every five minutes while visible and retries after temporary network failures.
 
-## Current readings and historical requests
+## Current readings and historical downloads
 
-[Gold Sheet](https://sekpinn.github.io/malaysia-gold-account-prices/) displays the latest trading day's bank buy and sell quotes free of charge. For historical bank readings or underlying gold benchmarks, contact [sekpinn@gmail.com](mailto:sekpinn@gmail.com) with the date range, banks and reading times. Availability and terms are agreed directly with the compiler.
+[Gold Sheet](https://sekpinn.github.io/malaysia-gold-account-prices/) displays the latest trading day's bank buy and sell quotes. Historical readings are free to view and download.
 
-The collector records each successful pull and its MYR/gram reference (Gold API USD per troy ounce × ECB daily USD/MYR via Frankfurter ÷ 31.1034768). The public current-day snapshot is replaced in place. The archive contains encrypted per-reading files. The owner keeps the private decryption key offline from GitHub. Source code and earlier CC0 releases retain their existing licence. Access to the compiled archive collected after this change is by request.
+- [Bank buy and sell prices](https://sekpinn.github.io/malaysia-gold-account-prices/history/bank-prices.csv)
+- [Underlying gold benchmarks](https://sekpinn.github.io/malaysia-gold-account-prices/history/gold-benchmark.csv)
+
+Join both files by `run_at_myt` and `session`. The benchmark converts Gold API USD per troy ounce to MYR per gram using the ECB daily USD/MYR rate via Frankfurter. It includes the source timestamps and started after the bank log. Each successful run updates both the public archive and the encrypted backup.
 
 ## Sources
 
@@ -52,4 +55,4 @@ Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public
 - Optional: set the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to get a short summary in Telegram after each run.
 - GitHub pauses scheduled workflows in a repository with no activity for 60 days. The workflow re-enables itself once a week (Sunday night) and its data commits count as activity; if it is ever paused anyway, re-enable it in the Actions tab.
 
-Source code licence: CC0 1.0. For access to the historical archive, email sekpinn@gmail.com.
+Source code licence: CC0 1.0. Historical CSVs are freely accessible from the links above.

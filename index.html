@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gold Sheet: Malaysia's gold account prices, three readings a day</title>
-<meta name="description" content="Compare what Malaysian bank gold accounts charge per gram and pay on sale at three readings a day. Request historical data from sekpinn@gmail.com.">
+<meta name="description" content="Compare what Malaysian bank gold accounts charge per gram and pay on sale at three readings a day. Price history from sekpinn@gmail.com.">
 <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12100c" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Gold Sheet: Malaysia's gold account prices">
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://sekpinn.github.io/malaysia-gold-account-prices/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Gold Sheet historical Malaysian gold account prices","description":"Historical bank buy and sell quotes and underlying gold readings are available by email request to the compiler.","conditionsOfAccess":"Contact the compiler for availability and terms.","creator":{"@type":"Person","name":"Sekpinn","email":"sekpinn@gmail.com"},"url":"https://sekpinn.github.io/malaysia-gold-account-prices/#history"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Gold Sheet historical Malaysian gold account prices","description":"Free historical buy and sell prices for Malaysian bank gold accounts, including a separately collected MYR per gram gold benchmark.","creator":{"@type":"Person","name":"Sekpinn","email":"sekpinn@gmail.com"},"url":"https://sekpinn.github.io/malaysia-gold-account-prices/#history","isAccessibleForFree":true,"distribution":[{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://sekpinn.github.io/malaysia-gold-account-prices/history/bank-prices.csv"},{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://sekpinn.github.io/malaysia-gold-account-prices/history/gold-benchmark.csv"}]}</script>
 <link rel="stylesheet" href="assets/style.css">
 <script type="module" src="assets/app.js"></script>
 </head>
@@ -22,7 +22,7 @@
   <header class="mast">
     <div class="mast-top">
       <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7 9h10l4 8Z"/><path d="M7 9l1.6-3h6.8L17 9"/></svg>Gold Sheet</span>
-      <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><a href="#history">Request historical data</a></span>
+      <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><a href="#history">Price history</a></span>
     </div>
     <nav class="seg" aria-label="Transaction"><a id="buy-view" href="?side=buy">Buy gold</a><a id="sell-view" href="?side=sell">Sell gold</a></nav>
     <div class="dateline" id="dateline">Loading the latest readings…</div>
@@ -79,9 +79,19 @@
         <a href="https://www.tradingview.com/symbols/XAUMYRG/?exchange=FX_IDC">XAUMYRG on TradingView</a> ·
         <a href="https://www.tradingview.com/symbols/XAUMYR/?exchange=FX_IDC">View per troy ounce</a></p>
     </section>
-    <section class="sec" id="history" aria-labelledby="h-history">
-      <h2 id="h-history">Request historical gold prices</h2>
-      <p>Current readings are free to view. For historical bank buy prices, sell prices or underlying gold benchmarks, email <a href="mailto:sekpinn@gmail.com?subject=Gold%20Sheet%20historical%20data%20request">sekpinn@gmail.com</a>. Include the banks, date range and readings you need.</p>
+    <section class="sec" id="history" aria-labelledby="h-hist">
+      <header class="sec-head">
+        <span class="no">04</span>
+        <div><h2 id="h-hist">Price history</h2><p id="hist-cap"></p></div>
+      </header>
+      <p><a href="history/bank-prices.csv" download>Download bank prices (CSV)</a> · <a href="history/gold-benchmark.csv" download>Download underlying gold benchmarks (CSV)</a></p>
+      <div class="filters" role="group" aria-label="Chart filters">
+        <div><span class="flabel">Reading</span><span class="seg" id="f-session"></span></div>
+        <div><span class="flabel">Show</span><span class="seg" id="f-metric"></span></div>
+        <div><span class="flabel">Range</span><span class="seg" id="f-range"></span></div>
+      </div>
+      <ul class="legend" id="legend" aria-label="Accounts: select to show or hide"></ul>
+      <div class="chart-box" id="chart"></div>
     </section>
 
     <section class="sec" aria-labelledby="h-src">
@@ -115,7 +125,7 @@
   <footer class="foot">
     <div class="foot-small">
       <span>Not affiliated with any bank. Not financial advice.</span>
-      <span><a href="#history">Request historical data</a></span>
+      <span><a href="#history">Price history</a></span>
     </div>
     <address class="sig">
       <span class="sig-k">Compiled by</span>
