@@ -11,7 +11,9 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from gold_log import choose, fetch, parsers, report, telegram
+from concurrent.futures import ThreadPoolExecutor
+
+from gold_log import benchmark, choose, fetch, parsers, report, telegram
 
 # (name, url, parser, attempts, timeout seconds). Bank pages first; rates.my is the cross-check/fallback.
 SOURCES = [
@@ -26,6 +28,8 @@ SOURCES = [
      parsers.parse_rhb, 3, 45),
     ("Bank Islam", "https://www.bankislam.com/personal-banking/bank-islam-gold-account-biga-i/",
      parsers.parse_bank_islam, 2, 30),
+    ("Bank Muamalat", "https://www.muamalat.com.my/gold-investment/muamalat-gold-i-account/",
+     parsers.parse_muamalat, 2, 30),
     ("BSN", "https://www.bsn.com.my/page/BSNMyGoldAccount-i", parsers.parse_bsn, 3, 45),
     ("rates.my", "https://rates.my/gold-prices", parsers.parse_ratesmy, 3, 45),
 ]
@@ -50,7 +54,7 @@ def collect() -> tuple[list[parsers.Quote], list[str]]:
     return quotes, failures
 
 
-def save(judged: list[choose.Judged], sess: str, stamp: str) -> None:
+def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) -> None:
     DATA.mkdir(exist_ok=True)
     prices = DATA / "prices.csv"
     new_file = not prices.exists()
@@ -59,7 +63,8 @@ def save(judged: list[choose.Judged], sess: str, stamp: str) -> None:
         if new_file:
             writer.writerow(report.CSV_HEADER)
         writer.writerows(report.csv_rows(judged, sess, stamp))
-    latest = {"run_at_myt": stamp, "session": sess, "summary": report.badge_summary(choose.used(judged)),
+    benchmark.append(DATA / "benchmark.csv", reference)
+    latest = {"benchmark": reference, "run_at_myt": stamp, "session": sess, "summary": report.badge_summary(choose.used(judged)),
               "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
                          for row in report.csv_rows(judged, sess, stamp)]}
     (DATA / "latest.json").write_text(json.dumps(latest, indent=1), encoding="utf-8")
@@ -81,7 +86,10 @@ def main() -> int:
             if report.slot_logged(list(csv.DictReader(fh)), sess, now):
                 log.info("The %s slot is already logged; this backup run has nothing to do.", sess)
                 return 0
-    quotes, failures = collect()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(benchmark.observe, stamp, sess)
+        quotes, failures = collect()
+        reference = pending.result()
     if not quotes:
         log.error("No source could be read")
         telegram.send(f"Gold price log ({sess}): every source failed - check the GitHub Actions run.")
@@ -93,7 +101,7 @@ def main() -> int:
     if not choose.used(judged):
         log.error("No usable prices for this reading")
         return 1
-    save(judged, sess, stamp)
+    save(judged, sess, stamp, reference)
     text = report.summary(choose.used(judged), report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
     log.info("\n%s", text)
     telegram.send(text)

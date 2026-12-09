@@ -3,7 +3,11 @@ import * as D from "./data.js";
 import { $, color, rm, pct, mark, who, initTip, hover } from "./ui.js";
 import { initHistory } from "./chart.js";
 
-const state = { session: "am", metric: "price", range: 90, amount: 1000, hidden: new Set() };
+const selling = new URLSearchParams(location.search).get("side") === "sell";
+const side = selling ? "sell" : "buy";
+const price = q => D.quotePrice(q, side);
+const bestLabel = selling ? "Highest payout" : "Cheapest";
+const state = { side, session: "am", metric: "price", range: 90, amount: selling ? 1 : 1000, hidden: new Set() };
 let RUNS = [];
 
 /* ---------- URL state (filters are shareable) ---------- */
@@ -41,13 +45,14 @@ const until = t => { const m = Math.max(0, Math.round((t - Date.now()) / 60e3));
 /* ---------- Masthead ---------- */
 function renderMast(latest) {
   if (!latest) { $("dateline").textContent = "Waiting for the first reading."; return; }
-  const list = D.ranked(latest), best = list[0], next = list[1], worst = list.at(-1);
+  const list = D.ranked(latest, side), best = list[0], next = list[1];
   const isToday = latest.day === todayMYT();
   $("dateline").textContent = (isToday ? "" : "Latest readings · ") + fullDate(latest.day);
-  $("headline").innerHTML = `${D.esc(best.name)} is the cheapest gold account, at <em>${rm(best.buy)}</em> a gram.`;
-  $("standfirst").textContent = `At the ${D.SESSIONS[latest.session]} reading` +
-    (next ? `, ${next.name} is ${next.gapPct.toFixed(2)}% dearer and the dearest, ${worst.name}, is ${worst.gapPct.toFixed(2)}% above it.` : ".") +
-    " Every price is read from the bank's own page and counted only if it was set today.";
+  $("headline").innerHTML = selling
+    ? `${D.esc(best.name)} pays the most for gold, at <em>${rm(best.sell)}</em> a gram.`
+    : `${D.esc(best.name)} is the cheapest gold account, at <em>${rm(best.buy)}</em> a gram.`;
+  $("standfirst").textContent = `At the ${D.SESSIONS[latest.session]} reading, ${list.length} accounts had qualifying quotes.` +
+    (next ? ` ${next.name} was ${next.gapPct.toFixed(2)}% ${selling ? "below the highest payout" : "above the lowest price"}.` : "");
   const board = todaysBoard();
   const upcoming = D.SESSION_KEYS.findIndex((s, i) => !board[s] && slotTime(todayMYT(), i) > Date.now());
   $("readings").innerHTML = D.SESSION_KEYS.map((s, i) => {
@@ -70,7 +75,7 @@ function boardCell(day, s, i, run, prevRun, key) {
     const why = off && off.status === "stale" ? `last set ${D.dayLabel(off.price_time_myt.slice(0, 10))}` : "not read";
     return `<td class="none" title="No price from today (${D.esc(why)})">–<span class="mv">${D.esc(why)}</span></td>`;
   }
-  const buy = +q.bank_sells_rm_g, before = prevRun && prevRun.quotes[key] ? +prevRun.quotes[key].bank_sells_rm_g : null;
+  const buy = price(q), before = prevRun && prevRun.quotes[key] ? price(prevRun.quotes[key]) : null;
   const move = before === null ? "" : buy > before ? `▲ ${(buy - before).toFixed(2)} · ` : buy < before ? `▼ ${(before - buy).toFixed(2)} · ` : "";
   const tags = (q.after_hours === "true" ? `<span class="tag" title="CIMB's evening rate, with a wider spread">eve</span>` : "")
     + (q.source !== "official" ? `<span class="tag" title="Bank page unavailable; price from rates.my">r.my</span>` : "");
@@ -81,9 +86,9 @@ function renderBoard(latest) {
   if (!latest) return;
   const day = todayMYT(), board = todaysBoard();
   const runs = D.SESSION_KEYS.map(s => board[s]);
-  const keys = D.SERIES.map(s => s[0])
-    .sort((a, b) => (latest.quotes[a] ? +latest.quotes[a].bank_sells_rm_g : 1e9) - (latest.quotes[b] ? +latest.quotes[b].bank_sells_rm_g : 1e9));
-  const lows = runs.map(r => (r ? Math.min(...keys.filter(k => r.quotes[k]).map(k => +r.quotes[k].bank_sells_rm_g)) : null));
+  const rankedKeys = D.ranked(latest, side).map(q => q.key);
+  const keys = [...new Set([...rankedKeys, ...D.SERIES.map(([key]) => key)])];
+  const bestPrices = runs.map(run => run ? D.ranked(run, side)[0]?.[side] : null);
   const head = D.SESSION_KEYS.map((s, i) => {
     const r = runs[i];
     return `<th class="${r ? "" : "pending"}">${D.SESSIONS[s]}<small>${r ? `read ${D.clock(r.stamp)}` : slotTime(day, i) > Date.now() ? `due ${D.clock(`${day} ${String(D.SCHEDULE_MYT[i][0]).padStart(2, "0")}:${String(D.SCHEDULE_MYT[i][1]).padStart(2, "0")}`)}` : "no reading"}</small></th>`;
@@ -91,7 +96,7 @@ function renderBoard(latest) {
   $("board").innerHTML = `<thead><tr><th>Account · RM per gram</th>${head}</tr></thead><tbody>` + keys.map(k =>
     `<tr><td>${who(k)}</td>${D.SESSION_KEYS.map((s, i) => {
       const html = boardCell(day, s, i, runs[i], runs.slice(0, i).reverse().find(Boolean), k);
-      return runs[i] && runs[i].quotes[k] && +runs[i].quotes[k].bank_sells_rm_g === lows[i] ? html.replace("<td ", '<td class="low" ') : html;
+      return runs[i] && runs[i].quotes[k] && price(runs[i].quotes[k]) === bestPrices[i] ? html.replace("<td ", '<td class="low" ') : html;
     }).join("")}</tr>`).join("") + `</tbody>`;
   $("board").querySelectorAll("td[data-key]").forEach(td => {
     const q = board[td.dataset.s].quotes[td.dataset.key];
@@ -106,25 +111,27 @@ function renderBoard(latest) {
 /* ---------- 02 Ranking + calculator ---------- */
 function renderRanking(latest) {
   if (!latest) return;
-  const list = D.ranked(latest), max = Math.max(...list.map(q => q.gapPct), 0.01);
-  const bestG = D.grams(state.amount, list[0].buy);
-  $("rank-sub").textContent = `${D.SESSIONS[latest.session]} reading, ${D.dayLabel(latest.day)}. How much more each account charges than the cheapest.`;
-  $("grams-head").textContent = `You get for RM${state.amount.toLocaleString("en-MY")}`;
+  const list = D.ranked(latest, side), max = Math.max(...list.map(q => q.gapPct), 0.01);
+  const proceeds = q => selling ? state.amount * q.sell : D.grams(state.amount, q.buy);
+  const format = value => selling ? rm(value) : value.toFixed(3) + " g";
+  const bestG = proceeds(list[0]);
+  $("rank-sub").textContent = `${D.SESSIONS[latest.session]} reading, ${D.dayLabel(latest.day)}. ${selling ? "How much less each account pays than the highest buyback." : "How much more each account charges than the cheapest."}`;
+  $("grams-head").textContent = selling ? `Payout for ${state.amount} g` : `You get for RM${state.amount.toLocaleString("en-MY")}`;
   $("ranking").innerHTML = list.map(q => {
-    const g = D.grams(state.amount, q.buy);
+    const g = proceeds(q);
     return `<div class="rank-row" data-key="${q.key}">
       <span class="i">${q.rank}</span>
       <span class="nm">${mark(q.key)}<span class="nm-t">${D.esc(q.name)}</span>${q.evening ? `<span class="tag">eve</span>` : ""}</span>
-      <span class="gap">${q.rank === 1 ? `<span class="best">Cheapest</span>` :
+      <span class="gap">${q.gapPct === 0 ? `<span class="best">${bestLabel}</span>` :
         `<span class="track"><span class="bar${D.DASHED[q.key] ? " second" : ""}" style="width:${(q.gapPct / max * 100).toFixed(2)}%;background-color:${color(q.key)}"></span></span><span class="pv num">${pct(q.gapPct)}</span>`}</span>
-      <span class="r num price">${rm(q.buy)}</span>
-      <span class="r num"><b>${g.toFixed(3)} g</b><span class="lost">${q.rank > 1 ? "−" + (bestG - g).toFixed(3) : ""}</span></span>
+      <span class="r num price">${rm(q[side])}</span>
+      <span class="r num"><b>${format(g)}</b><span class="lost">${q.gapPct > 0 ? "−" + format(bestG - g) : ""}</span></span>
     </div>`;
   }).join("");
   $("ranking").querySelectorAll(".rank-row").forEach(row => {
     const q = list.find(x => x.key === row.dataset.key);
     hover(row, q.name, [[q.key, "You buy at", rm(q.buy)], [null, "You sell back at", rm(q.sell)],
-      [null, "vs cheapest", q.rank === 1 ? "cheapest" : pct(q.gapPct)], [null, "Price set", D.clock(q.priceTime)]]);
+      [null, selling ? "Below highest payout" : "Above cheapest", q.gapPct === 0 ? bestLabel : pct(q.gapPct)], [null, "Price set", D.clock(q.priceTime)]]);
   });
 }
 
@@ -145,7 +152,7 @@ function wireCalc() {
 /* ---------- 03 Buy, then sell back ---------- */
 function renderSpread(latest) {
   if (!latest) return;
-  const list = D.ranked(latest);
+  const list = D.ranked(latest, side);
   const lo = Math.min(...list.map(q => q.sell)), hi = Math.max(...list.map(q => q.buy));
   const pad = (hi - lo) * 0.04, a = lo - pad, b = hi + pad, X = v => ((v - a) / (b - a) * 100).toFixed(2) + "%";
   $("spread").innerHTML = [...list].sort((p, q) => p.spreadPct - q.spreadPct).map(q => `
@@ -168,17 +175,17 @@ function renderSpread(latest) {
 
 /* ---------- 05 Best time of day ---------- */
 function renderInsight() {
-  const key = "cimb", need = 5, res = D.sessionInsight(RUNS, key, need);
+  const key = "cimb", need = 5, res = D.sessionInsight(RUNS, key, need, side);
   if (!res) {
     const have = Math.min(D.insightProgress(RUNS, key), need);
     $("insight").innerHTML = `<div class="collecting"><p>This compares the 11:35am, 4pm and 10pm prices once each reading has ${need} days of data. ${have} of ${need} so far.</p>
       <div class="progress">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("")}</div></div>`;
     return;
   }
-  const best = Object.entries(res).sort((a, b) => a[1].avg - b[1].avg)[0][0], floor = res[best].avg;
+  const best = Object.entries(res).sort((a, b) => selling ? b[1].avg - a[1].avg : a[1].avg - b[1].avg)[0][0], floor = res[best].avg;
   $("insight").innerHTML = Object.entries(res).map(([s, { avg, evening }]) => `
-    <div class="slot ${s === best ? "best" : ""}"><div class="k">${D.SESSIONS[s]} reading${s === best ? " · cheapest on average" : ""}</div>
-      <div class="v num">${rm(avg)}</div><div class="n">${s === best ? "best time" : pct((avg / floor - 1) * 100) + " vs best time"}${evening ? " · includes evening rates" : ""}</div></div>`).join("");
+    <div class="slot ${s === best ? "best" : ""}"><div class="k">${D.SESSIONS[s]} reading${s === best ? ` · ${bestLabel.toLowerCase()} on average` : ""}</div>
+      <div class="v num">${rm(avg)}</div><div class="n">${s === best ? "best time" : D.gapFromBest(avg, floor).toFixed(2) + (selling ? "% below best" : "% above best")}${evening ? " · includes evening rates" : ""}</div></div>`).join("");
 }
 
 /* ---------- 06 Sources ---------- */
@@ -186,10 +193,13 @@ const STATUS_TEXT = { used: "Used", agrees: "Agrees", differs: "Differs", stale:
 function sourceCell(row, other) {
   if (!row) return `<td><span class="st missing">Not read</span></td>`;
   let label = STATUS_TEXT[row.status] || row.status;
-  if (row.status === "differs" && other) label += ` by ${Math.abs((+row.bank_sells_rm_g / +other.bank_sells_rm_g - 1) * 100).toFixed(2)}%`;
+  if (other && ["agrees", "differs"].includes(row.status)) {
+    const gap = D.gapFromBest(price(row), price(other));
+    label = gap > 0.1 ? `Differs by ${gap.toFixed(2)}%` : "Agrees";
+  }
   if (row.status === "stale" && row.price_time_myt) label += `, ${D.dayLabel(row.price_time_myt.slice(0, 10))}`;
   const time = row.price_time_myt ? (row.source === "official" ? "set " : "checked ") + D.clock(row.price_time_myt) : "";
-  return `<td><span class="st ${row.status}">${D.esc(label)}</span><span class="t">${rm(+row.bank_sells_rm_g)}${time ? " · " + time : ""}</span></td>`;
+  return `<td><span class="st ${row.status}">${D.esc(label)}</span><span class="t">${rm(price(row))}${time ? " · " + time : ""}</span></td>`;
 }
 
 function renderSources(latest) {
@@ -199,7 +209,7 @@ function renderSources(latest) {
     D.sourceChecks(latest).map(c => {
       const q = latest.quotes[c.key];
       return `<tr><td>${who(c.key)}</td>${sourceCell(c.official, c.ratesmy)}${sourceCell(c.ratesmy, c.official)}
-        <td class="r num">${q ? rm(+q.bank_sells_rm_g) : `<span class="st missing">None today</span>`}</td></tr>`;
+        <td class="r num">${q ? rm(price(q)) : `<span class="st missing">None today</span>`}</td></tr>`;
     }).join("") + `</tbody>`;
 }
 
@@ -214,10 +224,50 @@ function wireMail() {
   a.textContent = addr;
 }
 
+async function renderGoldReadings(latest) {
+  if (!latest) return;
+  const board = D.dayBoard(RUNS, latest.day);
+  let rows = [];
+  try {
+    const response = await fetch("data/benchmark.csv", { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status);
+    rows = D.parseCSV(await response.text());
+  } catch {
+    $("gold-readings").textContent = "Benchmark history could not be loaded.";
+    return;
+  }
+  const table = $("gold-readings");
+  table.innerHTML = "<thead><tr><th>Bank reading · MYT</th><th>RM/g</th><th>Gold updated · UTC</th><th>FX date</th></tr></thead>";
+  const body = table.createTBody();
+  for (const slot of D.SESSION_KEYS) {
+    const run = board[slot];
+    const match = run && rows.findLast(row => row.run_at_myt === run.stamp && row.session === slot);
+    const values = [run?.stamp || D.SESSIONS[slot], match?.status === "available" ? rm(Number(match.myr_per_gram)) :
+      (run ? "Unavailable" : "Awaiting reading"), match?.gold_asof_utc?.slice(0, 19).replace("T", " ") || "—", match?.fx_date || "—"];
+    const tr = body.insertRow();
+    for (const value of values) tr.insertCell().textContent = value;
+  }
+}
+
 async function main() {
   wireMail();
   initTip();
   readHash();
+  $(side + "-view").setAttribute("aria-current", "page");
+  $("board-caption").textContent = selling ? "What the bank pays for one gram. The highest payout in each column is marked." : "What you pay for one gram. The lowest price in each column is marked.";
+  if (selling) {
+    $("price-heading").textContent = "Sell price";
+    $("gap-heading").textContent = "Below highest payout";
+    document.querySelector('label[for="amount"]').textContent = "If you sell";
+    document.querySelector(".amount span").textContent = "g";
+    $("calc-help").textContent = "Payout is grams sold × the displayed buyback rate, before fees. The grey figure is the shortfall against the highest payout. Product tiers and transaction limits apply.";
+    $("h-time").textContent = "Best time of day to sell CIMB eGIA";
+    $("h-time").nextElementSibling.textContent = "Average buyback price at each reading, evening rates included.";
+    document.querySelectorAll("[data-amt]").forEach((button, i) => {
+      button.dataset.amt = [1, 5, 10, 20][i];
+      button.textContent = button.dataset.amt + " g";
+    });
+  }
   wireCalc();
   try {
     const res = await fetch("data/page.csv", { cache: "no-store" });
@@ -228,6 +278,7 @@ async function main() {
     return;
   }
   const latest = latestRun();
+  void renderGoldReadings(latest);
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
   initHistory(state, RUNS, writeHash); renderInsight(); renderSources(latest);

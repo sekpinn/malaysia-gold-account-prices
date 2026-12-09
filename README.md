@@ -35,6 +35,14 @@ GitHub's cron also stayed silent for this new repository, so the main timer is `
 | `price_time_myt` | The source's time as `YYYY-MM-DD HH:MM` Malaysia time: when the bank set the price, or when rates.my last checked |
 | `status` | `used` = the price that counts for this account at this reading (one per account at most). `agrees` / `differs` = rates.my checked against a fresh bank price (more than 0.1% apart = differs). `stale` = not set on that day, never compared. `estimated` = rates.my marks it as an estimate |
 
+## Sell prices and underlying gold
+
+Select **Sell gold** to rank payouts from highest to lowest. The gap is (highest buyback − account buyback) ÷ highest buyback. The calculator shows indicative ringgit proceeds for grams sold before fees. The board, history, source check and time-of-day averages follow the selected side. EasiGold uses its published small-transaction tier, and Maybank MIGA-i uses its below-100g tier.
+
+Each successful bank pull saves one row to `data/benchmark.csv` and embeds it in `data/latest.json`. Join by `run_at_myt` and `session`. The collector reads [Gold API spot XAU in USD per troy ounce](https://api.gold-api.com/price/XAU) alongside the banks and converts it with [ECB daily USD/MYR via Frankfurter](https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB), dividing by 31.1034768 grams per troy ounce. The CSV records both inputs, their source times and the actual retrieval time. The latest available gold or FX observation may predate the run, particularly outside market hours. An unavailable source leaves an explicit gap. Earlier readings have no recorded benchmark.
+
+The embedded [ICE gold reference on TradingView](https://www.tradingview.com/symbols/XAUMYRG/?exchange=FX_IDC) is denominated in MYR per gram. Its timestamp is independent of the scheduled bank readings.
+
 ## Use the data
 ```python
 import pandas as pd
@@ -61,7 +69,8 @@ print(daily.div(daily.min(axis=1), axis=0).sub(1).mul(100).round(2))
 | RHB Paper Gold, RHB iGold (CMMCA-i) | rhbgroup.com precious metals rates page, each with its own update time |
 | Bank Islam BIGA-i | bankislam.com product page |
 | BSN MyGold Account-i | bsn.com.my product page |
-| Cross-check and fallback | rates.my gold page (also lists MBSB and Public Gold, which are kept in the CSV but not compared) |
+| Bank Muamalat Gold-i Account and EasiGold | [Bank Muamalat daily gold price](https://www.muamalat.com.my/gold-investment/muamalat-gold-i-account/), using the account row and the EasiGold tier below RM15,000 |
+| Cross-check and fallback | rates.my gold page (MBSB PrimeGold-i qualifies only with a fresh, non-estimated quote. Public Gold is a non-bank provider) |
 
 **Which price counts** (`gold_log/choose.py`): every source is read at every run. A bank's own page states when its price was set, so it is the source of truth; a price set on an earlier day is `stale` and never compared (a late 10pm run after midnight still counts as that evening). rates.my only states when it last checked, so it is used only when the bank's page cannot be read, or is stale while rates.my shows a different price, and only if it is not estimated and was checked within 3 hours.
 

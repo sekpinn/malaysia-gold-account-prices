@@ -56,7 +56,7 @@ test("sourceChecks pairs each bank page with its rates.my reading", () => {
   assert.equal(uob.official.status, "used");
   assert.equal(uob.ratesmy.status, "agrees");
   assert.equal(checks.find(c => c.key === "bsn").official.status, "stale");
-  assert.ok(!checks.find(c => c.key === "mbsb-bank"), "accounts outside the log are not listed");
+  assert.equal(checks.find(c => c.key === "mbsb-bank").ratesmy.status, "estimated");
 });
 
 test("grams for an amount", () => {
@@ -105,4 +105,16 @@ test("niceTicks always covers the highest value", () => {
     const t = d.niceTicks(lo, hi);
     assert.ok(t[0] <= lo && t.at(-1) >= hi, `${lo}-${hi}: ${t}`);
   }
+});
+
+test("sell ranks the highest bid first and measures the shortfall against it", () => {
+  const [run] = d.buildRuns(d.parseCSV(CSV));
+  run.quotes.cimb.bank_buys_rm_g = "503";
+  assert.equal(d.ranked(run)[0].key, "uob");
+  const [first, second] = d.ranked(run, "sell");
+  assert.equal(first.key, "cimb");
+  assert.equal(first.gapPct, 0);
+  assert.equal(second.gapPct, 1 / 503 * 100);
+  assert.equal(d.sessionInsight([run, {...run, session: "afternoon"}, {...run, session: "overnight"}],
+    "cimb", 1, "sell").am.avg, 503);
 });

@@ -11,6 +11,9 @@ export const SERIES = [
   ["public-bank", "Public Bank", 4, false],
   ["rhb", "RHB", 5, false],
   ["rhb-igold", "RHB iGold", 5, true],
+  ["mbsb-bank", "MBSB PrimeGold-i", 9, false],
+  ["muamalat", "Muamalat Gold-i", 8, false],
+  ["easigold", "Muamalat EasiGold (<RM15k)", 8, true],
   ["bsn", "BSN", 6, false],
   ["bank-islam", "Bank Islam", 7, false],
 ];
@@ -89,14 +92,17 @@ export function dayBoard(runs, day) {
   return out;
 }
 
-export function ranked(run) {
+export const quotePrice = (q, side) => Number(side === "sell" ? q.bank_buys_rm_g : q.bank_sells_rm_g);
+export const gapFromBest = (price, best) => Math.abs(price - best) / best * 100;
+
+export function ranked(run, side = "buy") {
   const list = Object.values(run.quotes).map(q => ({
     key: q.key, name: NAME[q.key], buy: +q.bank_sells_rm_g, sell: +q.bank_buys_rm_g,
     spreadPct: +q.spread_pct, priceTime: q.price_time_myt, source: q.source,
     evening: q.after_hours === "true",
-  })).sort((a, b) => a.buy - b.buy);
-  const floor = list.length ? list[0].buy : 0;
-  return list.map((q, i) => ({ ...q, rank: i + 1, gapPct: (q.buy / floor - 1) * 100 }));
+  })).sort((a, b) => side === "sell" ? b.sell - a.sell : a.buy - b.buy);
+  const best = list[0]?.[side];
+  return list.map((q, i) => ({ ...q, rank: i + 1, gapPct: gapFromBest(q[side], best) }));
 }
 
 // For each account in the log: its bank-page row and its rates.my row at this run (either may be null).
@@ -125,12 +131,12 @@ export function nextRun(now) {
 
 // Average buy price per slot for one account (evening rates included: when you can buy matters).
 // Null until every slot has `minDays` days.
-export function sessionInsight(runs, key, minDays = 5) {
+export function sessionInsight(runs, key, minDays = 5, side = "buy") {
   const out = {};
   for (const s of SESSION_KEYS) {
     const days = lastRunPerDay(runs.filter(r => r.session === s && r.quotes[key]));
     if (days.length < minDays) return null;
-    const vals = days.map(r => +r.quotes[key].bank_sells_rm_g);
+    const vals = days.map(r => quotePrice(r.quotes[key], side));
     out[s] = { avg: vals.reduce((a, b) => a + b, 0) / vals.length,
                evening: days.some(r => r.quotes[key].after_hours === "true") };
   }

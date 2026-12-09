@@ -169,6 +169,28 @@ def parse_bsn(page: str) -> list[Quote]:
                   sells, buys, _line_after(lines, "Effective update"))]
 
 
+def parse_muamalat(page: str) -> list[Quote]:
+    lines = html_to_lines(page)
+    start = _index(lines, lambda x: x == "Daily Gold Price", "daily gold table")
+    stamp = _index(lines, lambda x: x.startswith("Updated at "), "gold quote time", start)
+    header = _index(lines, lambda x: x == "Product Type", "product header", stamp)
+    if lines[header + 1:header + 3] != ["Bank Sell", "Bank Buy"]:
+        raise LayoutChanged("Muamalat price columns changed")
+    quotes = []
+    for label, key, product in (("Account", "muamalat", "Gold-i Account"),
+                                ("(Less than RM15,000)", "easigold", "EasiGold (<RM15k)")):
+        row = _index(lines, lambda x: x == label, label, header)
+        if key == "easigold" and lines[row - 1] != "EasiGold":
+            raise LayoutChanged("Muamalat EasiGold tier changed")
+        cells = [_num(x) for x in lines[row + 1:row + 3]]
+        if len(cells) != 2 or None in cells:
+            raise LayoutChanged(f"missing price for {label}")
+        sells, buys = _checked(*cells)
+        quotes.append(Quote(key, "Muamalat " + product, "Bank Muamalat", product, "official",
+                            sells, buys, lines[stamp].removeprefix("Updated at ")))
+    return quotes
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 

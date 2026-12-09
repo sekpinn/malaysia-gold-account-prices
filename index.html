@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gold Sheet: Malaysia's gold account prices, three readings a day</title>
-<meta name="description" content="What Malaysian banks charge to buy gold in their gold accounts, read from each bank's own page at 11:35am, 4pm and 10pm every day. UOB, CIMB, Maybank, Public Bank, RHB, BSN and Bank Islam. Open data.">
+<meta name="description" content="Compare what Malaysian bank gold accounts charge per gram and pay on sale at three readings a day.">
 <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12100c" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Gold Sheet: Malaysia's gold account prices">
-<meta property="og:description" content="Which bank gold account is cheapest, at 11:35am, 4pm and 10pm. Read from the banks' own pages. Open data.">
+<meta property="og:description" content="Compare purchase prices and buyback payouts at three daily readings.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sekpinn.github.io/malaysia-gold-account-prices/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -24,6 +24,7 @@
       <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7 9h10l4 8Z"/><path d="M7 9l1.6-3h6.8L17 9"/></svg>Gold Sheet</span>
       <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><span>Open data</span></span>
     </div>
+    <nav class="seg" aria-label="Transaction"><a id="buy-view" href="?side=buy">Buy gold</a><a id="sell-view" href="?side=sell">Sell gold</a></nav>
     <div class="dateline" id="dateline">Loading the latest readings…</div>
     <h1 id="headline">Which gold account is cheapest today?</h1>
     <p class="standfirst" id="standfirst"></p>
@@ -35,7 +36,7 @@
       <header class="sec-head">
         <span class="no">01</span>
         <div><h2 id="h-board">Today's board</h2>
-          <p>The price to buy one gram at each reading, from the bank's own page. The lowest in each column is marked.</p></div>
+          <p id="board-caption">The price to buy one gram at each reading, from the bank's own page. The lowest in each column is marked.</p></div>
       </header>
       <div class="board-wrap"><table class="board" id="board"></table></div>
       <p class="fine" id="board-note"></p>
@@ -54,7 +55,7 @@
           </div>
         </div>
       </header>
-      <div class="rank-head" aria-hidden="true"><span>#</span><span>Account</span><span>More than the cheapest</span><span class="r">Buy price</span><span class="r" id="grams-head">You get</span></div>
+      <div class="rank-head" aria-hidden="true"><span>#</span><span>Account</span><span id="gap-heading">More than the cheapest</span><span class="r" id="price-heading">Buy price</span><span class="r" id="grams-head">You get</span></div>
       <div id="ranking"></div>
       <p class="fine" id="calc-help">"You get" is grams of gold for the amount above. The grey figure is how much less than at the cheapest bank.</p>
     </section>
@@ -68,6 +69,16 @@
       <div id="spread"></div>
     </section>
 
+    <section class="sec" aria-labelledby="gold-reference">
+      <h2 id="gold-reference">Underlying gold price · RM per gram</h2>
+      <p>Saved with each bank reading: Gold API spot gold converted with the ECB daily USD/MYR rate.</p>
+      <table class="board" id="gold-readings" aria-label="Underlying gold at each bank reading"></table>
+      <p class="fine"><a href="data/benchmark.csv">Download benchmark history and source timestamps</a></p>
+      <iframe class="reference-chart" loading="lazy" title="ICE gold in Malaysian ringgit per gram on TradingView" src="https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=en#%7B%22symbol%22%3A%22FX_IDC%3AXAUMYRG%22%2C%22width%22%3A%22100%25%22%2C%22height%22%3A220%2C%22dateRange%22%3A%221M%22%7D"></iframe>
+      <p class="fine">Market reference supplied by ICE. Bank readings have their own timestamps.
+        <a href="https://www.tradingview.com/symbols/XAUMYRG/?exchange=FX_IDC">XAUMYRG on TradingView</a> ·
+        <a href="https://www.tradingview.com/symbols/XAUMYR/?exchange=FX_IDC">View per troy ounce</a></p>
+    </section>
     <section class="sec" aria-labelledby="h-hist">
       <header class="sec-head">
         <span class="no">04</span>
@@ -100,7 +111,7 @@
         <div><b>Bank page first.</b> Each bank's own page says when its price was set, so it is the source of truth.</div>
         <div><b>Today's prices only.</b> A price set on an earlier day is marked stale and never compared. A late 10pm reading after midnight still counts as that evening.</div>
         <div><b>rates.my as check and fallback.</b> It only says when it last looked, so it is used only when a bank's page cannot be read, and never if it is estimated or more than 3 hours old.</div>
-        <div><b>Evening rates are real.</b> After about 5pm CIMB quotes a wider evening spread. At 10pm that is what you would pay, so it is shown and labelled.</div>
+        <div><b>Evening rates are real.</b> After about 5pm CIMB quotes a wider evening spread. At 10pm the wider spread affects purchases and buybacks, so it is shown and labelled.</div>
       </div>
     </section>
 
@@ -109,7 +120,7 @@
         <summary>Notes</summary>
         <ul>
           <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with two more tries within the hour in case GitHub skips one. Each reading is appended to <a href="data/prices.csv">prices.csv</a>.</li>
-          <li>Bank pages: UOB, Public Bank, CIMB (eGIA, CIMB Clicks), Maybank (GIA and MIGA-i below 100 g), RHB (Paper Gold and iGold), Bank Islam and BSN. Maybank's page often refuses automated requests; rates.my covers it then.</li>
+          <li>Bank pages: UOB, Public Bank, CIMB (eGIA, CIMB Clicks), Maybank (GIA and MIGA-i below 100 g), RHB (Paper Gold and iGold), Bank Islam, BSN and Bank Muamalat (Gold-i Account and EasiGold below RM15,000). MBSB PrimeGold-i appears in the source check when available. Maybank's page often refuses automated requests; rates.my covers it then.</li>
           <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
           <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
         </ul>

@@ -72,10 +72,18 @@ def summary(quotes: list[Quote], sess: str, stamp: str, failures: list[str] | No
             gap = "cheapest" if n == 1 else f"+{(q.bank_sells / floor - 1) * 100:.2f}%"
             evening = ", evening rate" if q.after_hours else ""
             lines.append(f"{n}. {q.label}: {gap} (spread {q.spread_pct:.1f}%{evening})")
+        payouts = sorted(ranked, key=lambda q: q.bank_buys, reverse=True)
+        best = payouts[0].bank_buys
+        lines.append("Sell gold · highest payout first (RM/g)")
+        for q in payouts:
+            gap = (best - q.bank_buys) / best * 100
+            lines.append(f"{q.label}: RM{q.bank_buys:.2f} ({gap:.2f}% below best)")
         by_key = {q.key: q for q in ranked}
         if "cimb" in by_key and "uob" in by_key:
             gap = (by_key["cimb"].bank_sells / by_key["uob"].bank_sells - 1) * 100
-            lines.append(f"CIMB vs UOB: {gap:+.2f}%")
+            lines.append(f"CIMB vs UOB: {gap:+.2f}% to buy")
+            sell_gap = (by_key["cimb"].bank_buys / by_key["uob"].bank_buys - 1) * 100
+            lines.append(f"CIMB vs UOB: {sell_gap:+.2f}% on sale")
     else:
         lines.append("No prices from today at this run.")
     if failures:
@@ -90,6 +98,8 @@ def badge_summary(quotes: list[Quote]) -> dict[str, str]:
     """Short strings for README badges (shields.io reads them from latest.json)."""
     ranked = comparable(quotes)
     out = {"cheapest": f"{ranked[0].label} RM{ranked[0].bank_sells:.2f}" if ranked else "n/a"}
+    highest = max(ranked, key=lambda q: q.bank_buys, default=None)
+    out["highest_buyback"] = f"{highest.label} RM{highest.bank_buys:.2f}" if highest else "n/a"
     by_key = {q.key: q for q in ranked}
     if "cimb" in by_key and "uob" in by_key:
         out["cimb_vs_uob"] = f"{(by_key['cimb'].bank_sells / by_key['uob'].bank_sells - 1) * 100:+.2f}%"
@@ -100,7 +110,7 @@ def badge_summary(quotes: list[Quote]) -> dict[str, str]:
 
 def _quotes_from_rows(rows: list[dict]) -> list[Quote]:
     rows = [r for r in rows if r.get("status", "used") == "used"]
-    return [Quote(r["key"], r["provider"] + (" MIGA-i" if r["key"].endswith("miga-i") else ""),
+    return [Quote(r["key"], (r["product"] if r["provider"] == "Bank Muamalat" else r["provider"]) + (" MIGA-i" if r["key"].endswith("miga-i") else ""),
                   r["provider"], r["product"], r["source"], float(r["bank_sells_rm_g"]),
                   float(r["bank_buys_rm_g"]), r["quoted_at"], r["estimated"] == "true",
                   r["after_hours"] == "true") for r in rows]

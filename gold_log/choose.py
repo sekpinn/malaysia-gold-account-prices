@@ -84,7 +84,7 @@ def _noon_fix(when: datetime | None, text: str, run_local: datetime) -> datetime
 
 
 def _differs(a: Quote, b: Quote) -> bool:
-    return abs(a.bank_sells / b.bank_sells - 1) * 100 > AGREE_PCT
+    return max(abs(a.bank_sells / b.bank_sells - 1), abs(a.bank_buys / b.bank_buys - 1)) * 100 > AGREE_PCT
 
 
 def judge(quotes: list[Quote], run_local: datetime, sess: str) -> list[Judged]:

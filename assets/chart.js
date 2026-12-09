@@ -36,20 +36,22 @@ function legend() {
 function value(run, key) {
   const q = run.quotes[key];
   if (!q) return null;
-  if (ctx.state.metric === "price") return +q.bank_sells_rm_g;
-  const floor = Math.min(...Object.values(run.quotes).map(x => +x.bank_sells_rm_g));
-  return (+q.bank_sells_rm_g / floor - 1) * 100;
+  const side = ctx.state.side;
+  const price = D.quotePrice(q, side);
+  if (ctx.state.metric === "price") return price;
+  const prices = Object.values(run.quotes).map(x => D.quotePrice(x, side));
+  return D.gapFromBest(price, side === "sell" ? Math.max(...prices) : Math.min(...prices));
 }
 
 export function renderHistory() {
   const { state } = ctx;
   seg("f-session", D.SESSION_KEYS.map(k => [k, D.SESSIONS[k]]), "session");
-  seg("f-metric", [["price", "RM / gram"], ["pct", "% above cheapest"]], "metric");
+  seg("f-metric", [["price", "RM / gram"], ["pct", state.side === "sell" ? "% below highest" : "% above cheapest"]], "metric");
   seg("f-range", [[30, "30 days"], [90, "90 days"], [3650, "All"]], "range");
   legend();
   const cutoff = Date.now() - state.range * 864e5;
   const runs = D.lastRunPerDay(ctx.runs.filter(r => r.session === state.session && r.t >= cutoff));
-  $("hist-cap").textContent = (state.metric === "price" ? "Buy price, RM per gram" : "% above the cheapest account")
+  $("hist-cap").textContent = (state.metric === "price" ? state.side + " price, RM per gram" : (state.side === "sell" ? "% below highest buyback" : "% above the cheapest account"))
     + `, ${D.SESSIONS[state.session]} reading each day. Dashed lines are a bank's second account.`;
   draw(runs);
 }
@@ -75,7 +77,7 @@ function draw(runs) {
   const yLab = v => (ctx.state.metric === "price" ? v.toFixed(0) : v.toFixed(1) + "%");
   const fr = narrow ? [0, .5, 1] : [0, .25, .5, .75, 1];
   const xt = runs.length <= fr.length ? runs : fr.map(f => runs[Math.round(f * (runs.length - 1))]);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of gold buy prices by account over time. Section 06 lists the latest values.">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of gold ${ctx.state.side} prices by account over time. Section 06 lists the latest values.">`;
   s += `<g class="gridlines">${ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("")}</g>`;
   s += `<g class="tick">${ticks.map(v => `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${yLab(v)}</text>`).join("")}`;
   s += [...new Set(xt)].map((r, i, a) => `<text x="${X(+r.t)}" y="${H - 8}" text-anchor="${a.length > 1 && i === 0 ? "start" : a.length > 1 && i === a.length - 1 ? "end" : "middle"}">${dayFmt(r.t)}</text>`).join("") + `</g>`;
@@ -102,7 +104,7 @@ function crosshair(svg, runs, keys, X, Y) {
     const rows = keys.map(k => [k, value(run, k)]).filter(r => r[1] !== null).sort((a, b) => a[1] - b[1]);
     dots.innerHTML = rows.map(([k, v]) => `<circle cx="${x}" cy="${Y(v)}" r="4.5" fill="${color(k)}" stroke="var(--paper)" stroke-width="2"/>`).join("");
     showTip(ev, `${dayFmt(run.t)}, ${D.SESSIONS[run.session]} reading`, rows.map(([k, v]) =>
-      [k, D.NAME[k], ctx.state.metric === "price" ? rm(v) : (v === 0 ? "cheapest" : pct(v))]));
+      [k, D.NAME[k], ctx.state.metric === "price" ? rm(v) : (v === 0 ? "best" : pct(v))]));
   });
   hit.addEventListener("pointerleave", () => { hideTip(); xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; });
 }
