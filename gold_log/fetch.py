@@ -48,5 +48,6 @@ def get(url: str, attempts: int = 3, timeout: int = TIMEOUT) -> str:
             last = exc
         except (TimeoutError, ConnectionError) as exc:
             last = exc
-        time.sleep(3 * (n + 1))
+        if n + 1 < attempts:
+            time.sleep(3 * (n + 1))
     raise RuntimeError(f"{type(last).__name__}: {last}") from last

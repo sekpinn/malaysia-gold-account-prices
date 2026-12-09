@@ -1,0 +1,47 @@
+name: Check collector heartbeat
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: collector-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Restart the clock if its chain has stopped
+        run: |
+          set -euo pipefail
+          active=$(gh run list --workflow clock.yml --limit 30 --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$active" = 0 ]; then
+            gh workflow run clock.yml
+            echo "Restarted the clock."
+          fi
+      - name: Check age of the published reading
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/current-readings" --jq '.body' > "$RUNNER_TEMP/current.json"
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          rows = json.loads((Path(os.environ["RUNNER_TEMP"]) / "current.json").read_text())["readings"]
+          newest = max(datetime.fromisoformat(r["run_at_myt"]) for r in rows)
+          now = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+          # Allow weekend closures. A prolonged holiday may also require a source check.
+          elapsed = sum((now - timedelta(hours=h)).weekday() < 5
+                        for h in range(min(168, int((now - newest).total_seconds() // 3600))))
+          if elapsed >= 36:
+              raise SystemExit("Public readings have stalled for at least 36 weekday hours. Check collector runs and sources.")
+          print("Latest public reading:", newest, "MYT")
+          PY

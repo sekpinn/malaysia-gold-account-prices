@@ -244,21 +244,41 @@ async function main() {
     });
   }
   wireCalc();
+  await refreshReadings();
+  setInterval(() => {
+    if (!document.hidden) refreshReadings();
+  }, 5 * 60e3);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - lastAttempt >= 60000) refreshReadings();
+  });
+  setInterval(() => { renderMast(latestRun()); renderBoard(latestRun()); }, 60e3);
+}
+
+let refreshing = false;
+let lastAttempt = 0;
+
+async function refreshReadings() {
+  if (refreshing) return;
+  refreshing = true;
+  lastAttempt = Date.now();
   let readings;
   try {
-    const res = await fetch("https://api.github.com/repos/sekpinn/malaysia-gold-account-prices/releases/tags/current-readings", { cache: "no-store" });
+    const res = await fetch("https://api.github.com/repos/sekpinn/malaysia-gold-account-prices/releases/tags/current-readings", { cache: "no-cache", signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     readings = JSON.parse((await res.json()).body).readings;
+    if (!Array.isArray(readings) || !readings.length) throw new Error("no published readings");
     RUNS = D.buildRuns(readings.flatMap(r => r.quotes.map(q => ({...q, session: r.session, run_at_myt: r.run_at_myt}))));
   } catch (err) {
-    $("dateline").textContent = `Could not load the price data (${err.message}).`;
+    $("sync-status").textContent = RUNS.length ? "Showing the last loaded reading. Refresh will retry automatically." : "Waiting for price data. Refresh will retry automatically.";
     return;
+  } finally {
+    refreshing = false;
   }
+  $("sync-status").textContent = "";
   const latest = latestRun();
   renderGoldReadings(latest, readings.map(r => r.benchmark).filter(Boolean));
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
   renderSources(latest);
-  setInterval(() => { renderMast(latestRun()); renderBoard(latestRun()); }, 60e3);
 }
 main();

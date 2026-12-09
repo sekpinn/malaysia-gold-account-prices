@@ -14,6 +14,8 @@ GitHub can delay a start. Each attempt accepts a start within 40 minutes of its 
 
 GitHub's cron also stayed silent for this new repository, so the main timer is `clock.yml`: a chain of ticks about 41 minutes apart, each held by the 40-minute wait timer on the `clock` environment (no runner is used while waiting). A tick that wakes up to 45 minutes before a reading sleeps until that minute and starts the price run; every price run restarts the clock if no tick is waiting. Cron stays as a second trigger; duplicates do nothing. `run_at_myt` records when each run actually happened.
 
+A separate heartbeat workflow checks the clock every four hours, restarts a stopped chain, and fails visibly in Actions if the public feed goes 36 weekday hours without a reading. The collector contacts independent sources concurrently. Before replacing the displayed trading day it recovers any missing encrypted archives from the current snapshot. A successful snapshot update followed by an interrupted Git push can therefore be repaired on the next job without collecting different prices. An open page checks for new readings every five minutes while visible and retries after temporary network failures.
+
 ## Current readings and historical requests
 
 [Gold Sheet](https://sekpinn.github.io/malaysia-gold-account-prices/) displays the latest trading day's bank buy and sell quotes free of charge. For historical bank readings or underlying gold benchmarks, contact [sekpinn@gmail.com](mailto:sekpinn@gmail.com) with the date range, banks and reading times. Availability and terms are agreed directly with the compiler.

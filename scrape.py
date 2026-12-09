@@ -43,14 +43,21 @@ log = logging.getLogger("scrape")
 def collect() -> tuple[list[parsers.Quote], list[str]]:
     quotes: list[parsers.Quote] = []
     failures: list[str] = []
-    for name, url, parse, attempts, timeout in SOURCES:
+    def read(source):
+        name, url, parse, attempts, timeout = source
         try:
-            got = parse(fetch.get(url, attempts, timeout))
-            quotes.extend(got)
-            log.info("%s: %d quote(s)", name, len(got))
-        except Exception as exc:  # one bad source must not stop the others; it is reported
-            failures.append(name)
-            log.warning("%s failed: %s", name, exc)
+            return name, parse(fetch.get(url, attempts, timeout))
+        except Exception as exc:
+            log.warning("%s failed: %s", name, type(exc).__name__)
+            return name, None
+
+    with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
+        for name, result in pool.map(read, SOURCES):
+            if result is None:
+                failures.append(name)
+            else:
+                quotes.extend(result)
+                log.info("%s: %d quote(s)", name, len(result))
     return quotes, failures
 
 

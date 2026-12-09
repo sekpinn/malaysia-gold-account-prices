@@ -1,4 +1,11 @@
+import json
+import tempfile
 import unittest
+import urllib.error
+from pathlib import Path
+from unittest import mock
+
+from gold_log import publication
 
 from gold_log.publication import current
 
@@ -15,3 +22,32 @@ class CurrentDayTests(unittest.TestCase):
         am = {"session": "am", "run_at_myt": "2026-12-09 11:35"}
         retry = {"session": "am", "run_at_myt": "2026-12-09 12:35"}
         self.assertEqual(current([am], retry), [retry])
+
+class RecoveryTests(unittest.TestCase):
+    def test_interrupted_archive_is_recovered_once_from_public_snapshot(self):
+        reading = {"session": "am", "run_at_myt": "2026-12-09 11:35", "quotes": []}
+        release = {"body": json.dumps({"readings": [reading]})}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            data.mkdir()
+            def encrypt(args, *, input, check):
+                self.assertEqual(json.loads(input), reading)
+                Path(args[args.index("-out") + 1]).write_bytes(b"ciphertext")
+            with mock.patch.object(publication, "ROOT", root), mock.patch.object(publication, "DATA", data), \
+                 mock.patch.object(publication, "api", return_value=release), \
+                 mock.patch.object(publication.subprocess, "run", side_effect=encrypt) as cipher:
+                publication.prepare()
+                publication.prepare()
+                cipher.assert_called_once()
+                self.assertEqual(next(root.rglob("*.cms")).read_bytes(), b"ciphertext")
+                self.assertFalse(list(root.rglob("*.tmp")))
+
+    def test_transient_api_error_is_retried(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"id": 1}'
+        busy = urllib.error.HTTPError("https://api.github.com", 503, "busy", {}, None)
+        with mock.patch.object(publication.urllib.request, "urlopen", side_effect=[busy, response]), \
+             mock.patch.object(publication.time, "sleep") as pause:
+            self.assertEqual(publication.api("https://api.github.com"), {"id": 1})
+            pause.assert_called_once()
