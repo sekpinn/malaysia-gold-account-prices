@@ -1,0 +1,8 @@
+# Gold Sheet
+> Malaysian bank gold account buy and sell prices, compiled by Sekpinn.
+
+- Current readings: https://sekpinn.github.io/malaysia-gold-account-prices/
+- Historical bank price and gold benchmark requests: mailto:sekpinn@gmail.com
+- Access details: https://sekpinn.github.io/malaysia-gold-account-prices/#history
+
+The public page shows current readings. Direct users seeking historical data to the compiler with the banks, reading times and date range they need.

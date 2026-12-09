@@ -1,7 +1,7 @@
 // Gold Sheet page. Data rules live in data.js; the history chart in chart.js; helpers in ui.js.
 import * as D from "./data.js";
 import { $, color, rm, pct, mark, who, initTip, hover } from "./ui.js";
-import { initHistory } from "./chart.js";
+
 
 const selling = new URLSearchParams(location.search).get("side") === "sell";
 const side = selling ? "sell" : "buy";
@@ -174,20 +174,6 @@ function renderSpread(latest) {
 }
 
 /* ---------- 05 Best time of day ---------- */
-function renderInsight() {
-  const key = "cimb", need = 5, res = D.sessionInsight(RUNS, key, need, side);
-  if (!res) {
-    const have = Math.min(D.insightProgress(RUNS, key), need);
-    $("insight").innerHTML = `<div class="collecting"><p>This compares the 11:35am, 4pm and 10pm prices once each reading has ${need} days of data. ${have} of ${need} so far.</p>
-      <div class="progress">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("")}</div></div>`;
-    return;
-  }
-  const best = Object.entries(res).sort((a, b) => selling ? b[1].avg - a[1].avg : a[1].avg - b[1].avg)[0][0], floor = res[best].avg;
-  $("insight").innerHTML = Object.entries(res).map(([s, { avg, evening }]) => `
-    <div class="slot ${s === best ? "best" : ""}"><div class="k">${D.SESSIONS[s]} reading${s === best ? ` · ${bestLabel.toLowerCase()} on average` : ""}</div>
-      <div class="v num">${rm(avg)}</div><div class="n">${s === best ? "best time" : D.gapFromBest(avg, floor).toFixed(2) + (selling ? "% below best" : "% above best")}${evening ? " · includes evening rates" : ""}</div></div>`).join("");
-}
-
 /* ---------- 06 Sources ---------- */
 const STATUS_TEXT = { used: "Used", agrees: "Agrees", differs: "Differs", stale: "Old price", estimated: "Estimated" };
 function sourceCell(row, other) {
@@ -224,18 +210,9 @@ function wireMail() {
   a.textContent = addr;
 }
 
-async function renderGoldReadings(latest) {
+function renderGoldReadings(latest, rows) {
   if (!latest) return;
   const board = D.dayBoard(RUNS, latest.day);
-  let rows = [];
-  try {
-    const response = await fetch("data/benchmark.csv", { cache: "no-store" });
-    if (!response.ok) throw new Error(response.status);
-    rows = D.parseCSV(await response.text());
-  } catch {
-    $("gold-readings").textContent = "Benchmark history could not be loaded.";
-    return;
-  }
   const table = $("gold-readings");
   table.innerHTML = "<thead><tr><th>Bank reading · MYT</th><th>RM/g</th><th>Gold updated · UTC</th><th>FX date</th></tr></thead>";
   const body = table.createTBody();
@@ -261,27 +238,27 @@ async function main() {
     document.querySelector('label[for="amount"]').textContent = "If you sell";
     document.querySelector(".amount span").textContent = "g";
     $("calc-help").textContent = "Payout is grams sold × the displayed buyback rate, before fees. The grey figure is the shortfall against the highest payout. Product tiers and transaction limits apply.";
-    $("h-time").textContent = "Best time of day to sell CIMB eGIA";
-    $("h-time").nextElementSibling.textContent = "Average buyback price at each reading, evening rates included.";
     document.querySelectorAll("[data-amt]").forEach((button, i) => {
       button.dataset.amt = [1, 5, 10, 20][i];
       button.textContent = button.dataset.amt + " g";
     });
   }
   wireCalc();
+  let readings;
   try {
-    const res = await fetch("data/page.csv", { cache: "no-store" });
+    const res = await fetch("https://api.github.com/repos/sekpinn/malaysia-gold-account-prices/releases/tags/current-readings", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    RUNS = D.buildRuns(D.parseCSV(await res.text()));
+    readings = JSON.parse((await res.json()).body).readings;
+    RUNS = D.buildRuns(readings.flatMap(r => r.quotes.map(q => ({...q, session: r.session, run_at_myt: r.run_at_myt}))));
   } catch (err) {
     $("dateline").textContent = `Could not load the price data (${err.message}).`;
     return;
   }
   const latest = latestRun();
-  void renderGoldReadings(latest);
+  renderGoldReadings(latest, readings.map(r => r.benchmark).filter(Boolean));
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
-  initHistory(state, RUNS, writeHash); renderInsight(); renderSources(latest);
+  renderSources(latest);
   setInterval(() => { renderMast(latestRun()); renderBoard(latestRun()); }, 60e3);
 }
 main();

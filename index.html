@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gold Sheet: Malaysia's gold account prices, three readings a day</title>
-<meta name="description" content="Compare what Malaysian bank gold accounts charge per gram and pay on sale at three readings a day.">
+<meta name="description" content="Compare what Malaysian bank gold accounts charge per gram and pay on sale at three readings a day. Request historical data from sekpinn@gmail.com.">
 <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12100c" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Gold Sheet: Malaysia's gold account prices">
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://sekpinn.github.io/malaysia-gold-account-prices/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="alternate" type="application/rss+xml" title="Gold Sheet" href="feed.xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Gold Sheet historical Malaysian gold account prices","description":"Historical bank buy and sell quotes and underlying gold readings are available by email request to the compiler.","conditionsOfAccess":"Contact the compiler for availability and terms.","creator":{"@type":"Person","name":"Sekpinn","email":"sekpinn@gmail.com"},"url":"https://sekpinn.github.io/malaysia-gold-account-prices/#history"}</script>
 <link rel="stylesheet" href="assets/style.css">
 <script type="module" src="assets/app.js"></script>
 </head>
@@ -22,7 +22,7 @@
   <header class="mast">
     <div class="mast-top">
       <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7 9h10l4 8Z"/><path d="M7 9l1.6-3h6.8L17 9"/></svg>Gold Sheet</span>
-      <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><span>Open data</span></span>
+      <span class="mast-meta"><span>Malaysia</span><span>Gold account prices</span><a href="#history">Request historical data</a></span>
     </div>
     <nav class="seg" aria-label="Transaction"><a id="buy-view" href="?side=buy">Buy gold</a><a id="sell-view" href="?side=sell">Sell gold</a></nav>
     <div class="dateline" id="dateline">Loading the latest readings…</div>
@@ -73,32 +73,14 @@
       <h2 id="gold-reference">Underlying gold price · RM per gram</h2>
       <p>Saved with each bank reading: Gold API spot gold converted with the ECB daily USD/MYR rate.</p>
       <table class="board" id="gold-readings" aria-label="Underlying gold at each bank reading"></table>
-      <p class="fine"><a href="data/benchmark.csv">Download benchmark history and source timestamps</a></p>
       <iframe class="reference-chart" loading="lazy" title="ICE gold in Malaysian ringgit per gram on TradingView" src="https://www.tradingview-widget.com/embed-widget/mini-symbol-overview/?locale=en#%7B%22symbol%22%3A%22FX_IDC%3AXAUMYRG%22%2C%22width%22%3A%22100%25%22%2C%22height%22%3A220%2C%22dateRange%22%3A%221M%22%7D"></iframe>
       <p class="fine">Market reference supplied by ICE. Bank readings have their own timestamps.
         <a href="https://www.tradingview.com/symbols/XAUMYRG/?exchange=FX_IDC">XAUMYRG on TradingView</a> ·
         <a href="https://www.tradingview.com/symbols/XAUMYR/?exchange=FX_IDC">View per troy ounce</a></p>
     </section>
-    <section class="sec" aria-labelledby="h-hist">
-      <header class="sec-head">
-        <span class="no">04</span>
-        <div><h2 id="h-hist">Price history</h2><p id="hist-cap"></p></div>
-      </header>
-      <div class="filters" role="group" aria-label="Chart filters">
-        <div><span class="flabel">Reading</span><span class="seg" id="f-session"></span></div>
-        <div><span class="flabel">Show</span><span class="seg" id="f-metric"></span></div>
-        <div><span class="flabel">Range</span><span class="seg" id="f-range"></span></div>
-      </div>
-      <ul class="legend" id="legend" aria-label="Accounts: select to show or hide"></ul>
-      <div class="chart-box" id="chart"></div>
-    </section>
-
-    <section class="sec" aria-labelledby="h-time">
-      <header class="sec-head">
-        <span class="no">05</span>
-        <div><h2 id="h-time">Best time of day to buy CIMB eGIA</h2><p>Average buy price at each reading, evening rates included.</p></div>
-      </header>
-      <div class="insight" id="insight"></div>
+    <section class="sec" id="history" aria-labelledby="h-history">
+      <h2 id="h-history">Request historical gold prices</h2>
+      <p>Current readings are free to view. For historical bank buy prices, sell prices or underlying gold benchmarks, email <a href="mailto:sekpinn@gmail.com?subject=Gold%20Sheet%20historical%20data%20request">sekpinn@gmail.com</a>. Include the banks, date range and readings you need.</p>
     </section>
 
     <section class="sec" aria-labelledby="h-src">
@@ -119,23 +101,20 @@
       <details>
         <summary>Notes</summary>
         <ul>
-          <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with two more tries within the hour in case GitHub skips one. Each reading is appended to <a href="data/prices.csv">prices.csv</a>.</li>
+          <li>GitHub Actions reads every source at about 11:35am, 4pm and 10pm Malaysia time, with two more tries within the hour in case GitHub skips one.</li>
           <li>Bank pages: UOB, Public Bank, CIMB (eGIA, CIMB Clicks), Maybank (GIA and MIGA-i below 100 g), RHB (Paper Gold and iGold), Bank Islam, BSN and Bank Muamalat (Gold-i Account and EasiGold below RM15,000). MBSB PrimeGold-i appears in the source check when available. Maybank's page often refuses automated requests; rates.my covers it then.</li>
           <li>KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC publish no public price, so they are not covered.</li>
           <li>All prices are indicative. Banks ask you to check the live price in their app before you trade.</li>
         </ul>
       </details>
-      <details>
-        <summary>Use the data</summary>
-        <p>CSV: <code>https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv</code>. Every row has a <code>status</code>: <code>used</code> (the price that counts), <code>agrees</code> / <code>differs</code> (rates.my checked against the bank page), <code>stale</code> (not from that day) or <code>estimated</code>. Latest run as JSON: <a href="data/latest.json">latest.json</a> · <a href="feed.xml">RSS</a>. Public domain (CC0).</p>
-      </details>
+
     </section>
   </main>
 
   <footer class="foot">
     <div class="foot-small">
       <span>Not affiliated with any bank. Not financial advice.</span>
-      <span><a href="data/prices.csv">Download CSV</a> · <a href="feed.xml">RSS</a> · <a href="https://github.com/sekpinn/malaysia-gold-account-prices">Source on GitHub</a></span>
+      <span><a href="#history">Request historical data</a></span>
     </div>
     <address class="sig">
       <span class="sig-k">Compiled by</span>

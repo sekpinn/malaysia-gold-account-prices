@@ -53,6 +53,11 @@ jobs:
           python -m unittest discover -s tests
           node --test tests/test_data.mjs
 
+      - name: Load current public readings for duplicate checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m gold_log.publication prepare
+
       - name: Check the reading window
         id: reading
         env:
@@ -114,14 +119,19 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scrape.py
+        run: |
+          if ! python scrape.py > "$RUNNER_TEMP/gold-scrape.log" 2>&1; then
+            echo "::error::No usable reading or collector failure"
+            exit 1
+          fi
+          python -m gold_log.publication seal
 
       - name: Commit data
         if: steps.reading.outputs.allowed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data feed.xml
+          git add archive/ data/health.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "data: $(TZ=Asia/Kuala_Lumpur date '+%Y-%m-%d %H:%M') MYT"
           for attempt in 1 2 3; do
@@ -130,6 +140,12 @@ jobs:
             sleep 2
           done
           exit 1
+
+      - name: Replace the current-day display
+        if: steps.reading.outputs.allowed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m gold_log.publication publish
 
       # A bank page that changes or blocks GitHub would otherwise fail quietly. After a week with no
       # price for an account, open one issue (GitHub emails the owner); close it when prices return.

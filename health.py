@@ -1,7 +1,7 @@
 """Print what has gone quiet in the log (Markdown lines), or nothing when all is well."""
 from __future__ import annotations
 
-import csv
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -10,8 +10,9 @@ from gold_log import health, report
 ROOT = Path(__file__).resolve().parent
 
 if __name__ == "__main__":
-    with (ROOT / "data" / "prices.csv").open(encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    seen = json.loads((ROOT / "data" / "health.json").read_text())
+    rows = [{"key": key, "run_at_myt": day, "source": check, "status": check}
+            for key, checks in seen.items() for check, day in checks.items()]
     found = health.problems(rows, datetime.now(report.MYT).date())
     if found:
         print("The gold price log has gone quiet for these accounts:\n")

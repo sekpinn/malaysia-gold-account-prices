@@ -1,8 +1,8 @@
 # Malaysia gold account prices
 
-**Page:** https://sekpinn.github.io/malaysia-gold-account-prices/ (Gold Sheet: today's three readings side by side, the ranking, history and where each price came from).
+**Page:** https://sekpinn.github.io/malaysia-gold-account-prices/ (Gold Sheet: today's three readings side by side, the ranking and where each price came from).
 
-A free, open log of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
+A free-to-view tracker of the gold prices that Malaysian banks publish for their gold investment accounts. It is collected three times a day, every day, by GitHub Actions.
 
 | Reading (Malaysia time) | First pull | First retry | Final retry |
 |---|---|---|---|
@@ -14,49 +14,11 @@ GitHub can delay a start. Each attempt accepts a start within 40 minutes of its 
 
 GitHub's cron also stayed silent for this new repository, so the main timer is `clock.yml`: a chain of ticks about 41 minutes apart, each held by the 40-minute wait timer on the `clock` environment (no runner is used while waiting). A tick that wakes up to 45 minutes before a reading sleeps until that minute and starts the price run; every price run restarts the clock if no tick is waiting. Cron stays as a second trigger; duplicates do nothing. `run_at_myt` records when each run actually happened.
 
-## Data
+## Current readings and historical requests
 
-- `data/prices.csv` holds every run, one row per account per source. `data/page.csv` is the lighter copy the web page loads (counted prices, plus every row of the last two days).
-- If an account gets no price for a week, or a bank page stops being read, the run opens a GitHub issue labelled `health` (GitHub emails the owner) and closes it when prices return.
-- `data/latest.json` holds the most recent run.
+[Gold Sheet](https://sekpinn.github.io/malaysia-gold-account-prices/) displays the latest trading day's bank buy and sell quotes free of charge. For historical bank readings or underlying gold benchmarks, contact [sekpinn@gmail.com](mailto:sekpinn@gmail.com) with the date range, banks and reading times. Availability and terms are agreed directly with the compiler.
 
-| Column | Meaning |
-|---|---|
-| `run_at_myt` | When this log read the page (Malaysia time) |
-| `session` | The schedule slot: `am` (11:35 run; any run 06:00–15:29), `afternoon` (4pm run; 15:30–21:29) or `overnight` (10pm run; 21:30–05:59) |
-| `key` | Stable id for the account, e.g. `uob`, `maybank-miga-i` |
-| `source` | `official` (the bank's own page) or `rates.my` (aggregator) |
-| `bank_sells_rm_g` | What a customer **pays to buy** 1 gram (RM) |
-| `bank_buys_rm_g` | What a customer **gets when selling** 1 gram (RM) |
-| `spread_pct` | (buy − sell) ÷ buy × 100 |
-| `quoted_at` | The price time as the source states it. A page can stay unchanged for days, so check this column |
-| `estimated` | `true` when rates.my marks the price as estimated |
-| `after_hours` | `true` for CIMB's evening rate (spread of RM10/g or more), quoted after about 5pm |
-| `price_time_myt` | The source's time as `YYYY-MM-DD HH:MM` Malaysia time: when the bank set the price, or when rates.my last checked |
-| `status` | `used` = the price that counts for this account at this reading (one per account at most). `agrees` / `differs` = rates.my checked against a fresh bank price (more than 0.1% apart = differs). `stale` = not set on that day, never compared. `estimated` = rates.my marks it as an estimate |
-
-## Sell prices and underlying gold
-
-Select **Sell gold** to rank payouts from highest to lowest. The gap is (highest buyback − account buyback) ÷ highest buyback. The calculator shows indicative ringgit proceeds for grams sold before fees. The board, history, source check and time-of-day averages follow the selected side. EasiGold uses its published small-transaction tier, and Maybank MIGA-i uses its below-100g tier.
-
-Each successful bank pull saves one row to `data/benchmark.csv` and embeds it in `data/latest.json`. Join by `run_at_myt` and `session`. The collector reads [Gold API spot XAU in USD per troy ounce](https://api.gold-api.com/price/XAU) alongside the banks and converts it with [ECB daily USD/MYR via Frankfurter](https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB), dividing by 31.1034768 grams per troy ounce. The CSV records both inputs, their source times and the actual retrieval time. The latest available gold or FX observation may predate the run, particularly outside market hours. An unavailable source leaves an explicit gap. Earlier readings have no recorded benchmark.
-
-The embedded [ICE gold reference on TradingView](https://www.tradingview.com/symbols/XAUMYRG/?exchange=FX_IDC) is denominated in MYR per gram. Its timestamp is independent of the scheduled bank readings.
-
-## Use the data
-```python
-import pandas as pd
-
-url = "https://raw.githubusercontent.com/sekpinn/malaysia-gold-account-prices/main/data/prices.csv"
-df = pd.read_csv(url, parse_dates=["run_at_myt"])
-
-# 11:35am buy price per account, one row per day: only the prices that count
-am = df[(df.session == "am") & (df.status == "used")]
-daily = am.pivot_table(index=am.run_at_myt.dt.date, columns="key", values="bank_sells_rm_g", aggfunc="last")
-
-# % above the cheapest account each morning
-print(daily.div(daily.min(axis=1), axis=0).sub(1).mul(100).round(2))
-```
+The collector records each successful pull and its MYR/gram reference (Gold API USD per troy ounce × ECB daily USD/MYR via Frankfurter ÷ 31.1034768). The public current-day snapshot is replaced in place. The archive contains encrypted per-reading files. The owner keeps the private decryption key offline from GitHub. Source code and earlier CC0 releases retain their existing licence. Access to the compiled archive collected after this change is by request.
 
 ## Sources
 
@@ -88,4 +50,4 @@ Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public
 - Optional: set the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to get a short summary in Telegram after each run.
 - GitHub pauses scheduled workflows in a repository with no activity for 60 days. The workflow re-enables itself once a week (Sunday night) and its data commits count as activity; if it is ever paused anyway, re-enable it in the Actions tab.
 
-Licence: CC0 1.0 (public domain) for both the code and the data.
+Source code licence: CC0 1.0. For access to the historical archive, email sekpinn@gmail.com.
