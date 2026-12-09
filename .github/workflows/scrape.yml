@@ -98,6 +98,9 @@ jobs:
                       marker.write_text(key + '\n')
                       with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
                           print('allowed=true', file=out)
+                          print(f'session={slot}', file=out)
+                          print(f'scheduled_at={start.isoformat()}', file=out)
+                          print(f'attempt={attempt + 1}', file=out)
                       print('Collecting', day, slot, 'attempt', attempt + 1)
                       raise SystemExit
           print('Outside the scheduled attempt window')
@@ -119,6 +122,9 @@ jobs:
       - name: Scrape
         if: steps.reading.outputs.allowed == 'true'
         env:
+          GOLD_SCHEDULED_SESSION: ${{ steps.reading.outputs.session }}
+          GOLD_SCHEDULED_AT: ${{ steps.reading.outputs.scheduled_at }}
+          GOLD_ATTEMPT: ${{ steps.reading.outputs.attempt }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |

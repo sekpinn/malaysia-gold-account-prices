@@ -92,6 +92,35 @@ export function dayBoard(runs, day) {
   return out;
 }
 
+const MINUTE = 60000;
+const RETRY_OFFSETS = [0, 60, 120];
+const LAST_PUBLISH_MINUTE = 170; // 120 min + 40 min to start + 10 min to publish
+const mytStamp = time => new Date(time + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+
+export function boardDay(time) {
+  const stamp = mytStamp(time);
+  return stamp.slice(11) < "00:50" ? mytStamp(time - 864e5).slice(0, 10) : stamp.slice(0, 10);
+}
+
+export function readingStatus(day, index, time, run) {
+  if (run) {
+    const nextDay = run.stamp.slice(0, 10) !== day;
+    return { label: "read " + clock(run.stamp) + (nextDay ? " next day" : ""), state: "done" };
+  }
+  const [h, m] = SCHEDULE_MYT[index];
+  const start = +toDate(`${day} ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+  const elapsed = (time - start) / MINUTE;
+  const next = RETRY_OFFSETS.find(offset => offset > elapsed);
+  if (elapsed < 0) return { label: "due " + clock(mytStamp(start)), state: "due" };
+  if (elapsed < 40) return { label: "awaiting pull", state: "waiting" };
+  if (elapsed >= LAST_PUBLISH_MINUTE) return { label: "missed", state: "missed" };
+  if (next !== undefined && elapsed >= next - 20) {
+    const retry = mytStamp(start + next * MINUTE);
+    return { label: "retry at " + clock(retry) + (retry.slice(0, 10) !== day ? " next day" : ""), state: "waiting" };
+  }
+  return { label: "awaiting retry result", state: "waiting" };
+}
+
 export const quotePrice = (q, side) => Number(side === "sell" ? q.bank_buys_rm_g : q.bank_sells_rm_g);
 export const gapFromBest = (price, best) => Math.abs(price - best) / best * 100;
 

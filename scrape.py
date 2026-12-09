@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import os
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -74,6 +75,9 @@ def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) ->
     latest = {"benchmark": reference, "run_at_myt": stamp, "session": sess, "summary": report.badge_summary(choose.used(judged)),
               "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
                          for row in report.csv_rows(judged, sess, stamp)]}
+    if os.environ.get("GOLD_SCHEDULED_AT"):
+        latest["scheduled_at_myt"] = os.environ["GOLD_SCHEDULED_AT"]
+        latest["attempt"] = int(os.environ["GOLD_ATTEMPT"])
     (DATA / "latest.json").write_text(json.dumps(latest, indent=1), encoding="utf-8")
     with prices.open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -87,7 +91,8 @@ def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) ->
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     now = datetime.now(timezone.utc)
-    sess, stamp = report.session(now), now.astimezone(report.MYT).strftime("%Y-%m-%d %H:%M")
+    sess = os.environ.get("GOLD_SCHEDULED_SESSION") or report.session(now)
+    stamp = now.astimezone(report.MYT).strftime("%Y-%m-%d %H:%M")
     if "--once-per-slot" in sys.argv and (DATA / "prices.csv").exists():
         with (DATA / "prices.csv").open(encoding="utf-8", newline="") as fh:
             if report.slot_logged(list(csv.DictReader(fh)), sess, now):

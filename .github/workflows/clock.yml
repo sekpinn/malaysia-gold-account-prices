@@ -4,7 +4,7 @@ name: Clock
 # a new repository and drops runs when busy. Each tick waits about 40 minutes in the "clock"
 # environment (its wait timer holds the run without using a runner), then:
 #   1. if a reading (11:35, 16:00, 22:00 Malaysia time) is due within 45 minutes, it sleeps until
-#      that minute and starts the price run; up to 30 minutes late, it starts it at once;
+#      that minute and starts the price run; up to 40 minutes late, it starts it at once;
 #   2. it starts the next tick, unless one is already waiting.
 # Ticks are about 41 minutes apart, so every reading is caught on time. The price run itself also
 # restarts the clock if it has stopped, so any run (cron, manual or clock) keeps the chain alive.
@@ -31,7 +31,7 @@ jobs:
             for hm in 00:00 11:35 12:35 13:35 16:00 17:00 18:00 22:00 23:00; do
               due=$(TZ=Asia/Kuala_Lumpur date -d "$day $hm" +%s)
               wait=$((due - now))
-              if [ "$wait" -ge -1800 ] && [ "$wait" -le 2700 ]; then
+              if [ "$wait" -gt -2400 ] && [ "$wait" -le 2700 ]; then
                 if [ "$wait" -gt 0 ]; then echo "Reading $day $hm due in ${wait}s; waiting"; sleep "$wait"; fi
                 for try in 1 2 3 4 5; do
                   if gh workflow run scrape.yml -R "$R" -f once_per_slot=true -f due_at="$due"; then

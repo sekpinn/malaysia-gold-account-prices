@@ -10,7 +10,7 @@ A free-to-view tracker of the gold prices that Malaysian banks publish for their
 | Afternoon | 4:00 pm | 5:00 pm | 6:00 pm |
 | Overnight | 10:00 pm | 11:00 pm | Midnight the following day |
 
-GitHub can delay a start. Each attempt accepts a start within 40 minutes of its target. Once a reading publishes at least one usable price, its remaining retries skip. Missing accounts stay blank. After three unsuccessful attempts the reading stays blank, and the next reading starts on its own schedule.
+GitHub can delay a start. Each attempt accepts a start within 40 minutes of its target. Once a reading publishes at least one usable price, its remaining retries skip. Missing accounts stay blank. After three unsuccessful attempts the slot stays blank and the next reading starts on its own schedule. Late and retried readings keep their scheduled slot. A midnight retry goes under the prior evening in the board and chart. `run_at_myt` remains the real pull time in both CSVs. The board allows up to 10 extra minutes after the final start window for processing and publication.
 
 GitHub's cron also stayed silent for this new repository, so the main timer is `clock.yml`: a chain of ticks about 41 minutes apart, each held by the 40-minute wait timer on the `clock` environment (no runner is used while waiting). A tick that wakes up to 45 minutes before a reading sleeps until that minute and starts the price run; every price run restarts the clock if no tick is waiting. Cron stays as a second trigger; duplicates do nothing. `run_at_myt` records when each run actually happened.
 

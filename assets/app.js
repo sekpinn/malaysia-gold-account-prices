@@ -27,27 +27,15 @@ function writeHash() {
   history.replaceState(null, "", "#" + p);
 }
 
-const todayMYT = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-const slotTime = (day, i) => D.toDate(`${day} ${String(D.SCHEDULE_MYT[i][0]).padStart(2, "0")}:${String(D.SCHEDULE_MYT[i][1]).padStart(2, "0")}`);
-function todaysBoard() {
-  const day = todayMYT();
-  const board = D.dayBoard(RUNS, day);
-  D.SESSION_KEYS.forEach((slot, i) => {
-    const run = board[slot];
-    const elapsed = run && run.t - slotTime(day, i);
-    if (run && (elapsed < 0 || elapsed >= 160 * 60e3)) board[slot] = null;
-  });
-  return board;
-}
+const todaysBoard = () => D.dayBoard(RUNS, D.boardDay(Date.now()));
 const latestRun = () => [...RUNS].reverse().find(r => Object.keys(r.quotes).length) || null;
 const fullDate = day => `${D.weekday(day)}, ${D.dayLabel(day)} ${day.slice(0, 4)}`;
-const until = t => { const m = Math.max(0, Math.round((t - Date.now()) / 60e3)); return (m >= 60 ? `${Math.floor(m / 60)}h ` : "") + `${m % 60}m`; };
 
 /* ---------- Masthead ---------- */
 function renderMast(latest) {
   if (!latest) { $("dateline").textContent = "Waiting for the first reading."; return; }
   const list = D.ranked(latest, side), best = list[0], next = list[1];
-  const isToday = latest.day === todayMYT();
+  const isToday = latest.day === D.boardDay(Date.now());
   $("dateline").textContent = (isToday ? "" : "Latest readings · ") + fullDate(latest.day);
   $("headline").innerHTML = selling
     ? `${D.esc(best.name)} pays the most for gold, at <em>${rm(best.sell)}</em> a gram.`
@@ -55,21 +43,19 @@ function renderMast(latest) {
   $("standfirst").textContent = `At the ${D.SESSIONS[latest.session]} reading, ${list.length} accounts had qualifying quotes.` +
     (next ? ` ${next.name} was ${next.gapPct.toFixed(2)}% ${selling ? "below the highest payout" : "above the lowest price"}.` : "");
   const board = todaysBoard();
-  const upcoming = D.SESSION_KEYS.findIndex((s, i) => !board[s] && slotTime(todayMYT(), i) > Date.now());
+  const now = Date.now(), day = D.boardDay(now);
+  const statuses = D.SESSION_KEYS.map((slot, i) => D.readingStatus(day, i, now, board[slot]));
+  const upcoming = statuses.findIndex(status => ["waiting", "due"].includes(status.state));
   $("readings").innerHTML = D.SESSION_KEYS.map((s, i) => {
-    const run = board[s], t = slotTime(todayMYT(), i);
+    const run = board[s], note = statuses[i].label;
     const cls = run ? (run === latest ? "done latest" : "done") : i === upcoming ? "next" : "";
-    const note = run ? `read ${D.clock(run.stamp)}` : t > Date.now() ? `due in ${until(t)}` : "no reading";
     return `<li class="${cls}"><span class="pip"></span><b>${D.SESSIONS[s]}</b><span>${note}</span></li>`;
   }).join("");
 }
 
 /* ---------- 01 Today's board ---------- */
-function boardCell(day, s, i, run, prevRun, key) {
-  if (!run) {
-    const t = slotTime(day, i);
-    return t > Date.now() ? `<td class="wait">due</td>` : `<td class="none">–</td>`;
-  }
+function boardCell(s, run, prevRun, key) {
+  if (!run) return `<td class="none">–</td>`;
   const q = run.quotes[key];
   if (!q) {
     const off = run.all.find(r => r.key === key && r.source === "official");
@@ -85,18 +71,18 @@ function boardCell(day, s, i, run, prevRun, key) {
 
 function renderBoard(latest) {
   if (!latest) return;
-  const day = todayMYT(), board = todaysBoard();
+  const now = Date.now(), day = D.boardDay(now), board = todaysBoard();
   const runs = D.SESSION_KEYS.map(s => board[s]);
   const rankedKeys = D.ranked(latest, side).map(q => q.key);
   const keys = [...new Set([...rankedKeys, ...D.SERIES.map(([key]) => key)])];
   const bestPrices = runs.map(run => run ? D.ranked(run, side)[0]?.[side] : null);
   const head = D.SESSION_KEYS.map((s, i) => {
     const r = runs[i];
-    return `<th class="${r ? "" : "pending"}">${D.SESSIONS[s]}<small>${r ? `read ${D.clock(r.stamp)}` : slotTime(day, i) > Date.now() ? `due ${D.clock(`${day} ${String(D.SCHEDULE_MYT[i][0]).padStart(2, "0")}:${String(D.SCHEDULE_MYT[i][1]).padStart(2, "0")}`)}` : "no reading"}</small></th>`;
+    return `<th class="${r ? "" : "pending"}">${D.SESSIONS[s]}<small>${D.readingStatus(day, i, now, r).label}</small></th>`;
   }).join("");
   $("board").innerHTML = `<thead><tr><th>Account · RM per gram</th>${head}</tr></thead><tbody>` + keys.map(k =>
     `<tr><td>${who(k)}</td>${D.SESSION_KEYS.map((s, i) => {
-      const html = boardCell(day, s, i, runs[i], runs.slice(0, i).reverse().find(Boolean), k);
+      const html = boardCell(s, runs[i], runs.slice(0, i).reverse().find(Boolean), k);
       return runs[i] && runs[i].quotes[k] && price(runs[i].quotes[k]) === bestPrices[i] ? html.replace("<td ", '<td class="low" ') : html;
     }).join("")}</tr>`).join("") + `</tbody>`;
   $("board").querySelectorAll("td[data-key]").forEach(td => {
@@ -220,7 +206,7 @@ function renderGoldReadings(latest, rows) {
   for (const slot of D.SESSION_KEYS) {
     const run = board[slot];
     const match = run && rows.findLast(row => row.run_at_myt === run.stamp && row.session === slot);
-    const values = [run?.stamp || D.SESSIONS[slot], match?.status === "available" ? rm(Number(match.myr_per_gram)) :
+    const values = [D.SESSIONS[slot] + (run ? " · " + run.stamp : ""), match?.status === "available" ? rm(Number(match.myr_per_gram)) :
       (run ? "Unavailable" : "Awaiting reading"), match?.gold_asof_utc?.slice(0, 19).replace("T", " ") || "—", match?.fx_date || "—"];
     const tr = body.insertRow();
     for (const value of values) tr.insertCell().textContent = value;

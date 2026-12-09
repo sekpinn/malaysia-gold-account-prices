@@ -118,3 +118,16 @@ test("sell ranks the highest bid first and measures the shortfall against it", (
   assert.equal(d.sessionInsight([run, {...run, session: "afternoon"}, {...run, session: "overnight"}],
     "cimb", 1, "sell").am.avg, 503);
 });
+
+test("a delayed retry keeps the scheduled slot and shows its real pull time", () => {
+  const day = "2026-12-09";
+  const time = stamp => +d.toDate(stamp);
+  assert.equal(d.readingStatus(day, 0, time(day + " 12:25"), null).label, "retry at 12:35 pm");
+  assert.equal(d.readingStatus(day, 1, time(day + " 18:39"), null).state, "waiting");
+  assert.equal(d.readingStatus(day, 1, time(day + " 18:50"), null).state, "missed");
+  assert.equal(d.readingStatus(day, 2, time(day + " 23:45"), null).label, "retry at 12:00 am next day");
+  assert.equal(d.boardDay(time("2026-12-10 00:39")), day);
+  assert.equal(d.readingStatus(day, 2, time("2026-12-10 00:39"),
+    { stamp: "2026-12-10 00:39" }).label, "read 12:39 am next day");
+  assert.equal(d.boardDay(time("2026-12-10 00:50")), "2026-12-10");
+});

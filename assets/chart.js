@@ -2,7 +2,7 @@
 import * as D from "./data.js";
 import { $, color, rm, pct, showTip, hideTip } from "./ui.js";
 
-const dayFmt = t => t.toLocaleDateString("en-MY", { day: "numeric", month: "short", timeZone: "Asia/Kuala_Lumpur" });
+const readingDate = run => Date.parse(run.day);
 const dash = key => (D.DASHED[key] ? ' stroke-dasharray="6 4"' : "");
 const swatch = key => `<svg width="18" height="8" aria-hidden="true"><line x1="1" x2="17" y1="4" y2="4" stroke="${color(key)}" stroke-width="2.5" stroke-linecap="round"${D.DASHED[key] ? ' stroke-dasharray="4 3"' : ""}/></svg>`;
 
@@ -71,7 +71,7 @@ function draw(runs) {
   if (ctx.state.metric === "pct") lo = 0;
   const pad = (hi - lo) * 0.08 || 1;
   const ticks = D.niceTicks(ctx.state.metric === "pct" ? 0 : lo - pad, hi + pad);
-  const y0 = ticks[0], y1 = ticks.at(-1), t0 = +runs[0].t, t1 = +runs.at(-1).t;
+  const y0 = ticks[0], y1 = ticks.at(-1), t0 = readingDate(runs[0]), t1 = readingDate(runs.at(-1));
   const X = t => (t0 === t1 ? (m.l + W - m.r) / 2 : m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r));
   const Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
   const yLab = v => (ctx.state.metric === "price" ? v.toFixed(0) : v.toFixed(1) + "%");
@@ -80,12 +80,20 @@ function draw(runs) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of gold ${ctx.state.side} prices by account over time. Section 06 lists the latest values.">`;
   s += `<g class="gridlines">${ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("")}</g>`;
   s += `<g class="tick">${ticks.map(v => `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${yLab(v)}</text>`).join("")}`;
-  s += [...new Set(xt)].map((r, i, a) => `<text x="${X(+r.t)}" y="${H - 8}" text-anchor="${a.length > 1 && i === 0 ? "start" : a.length > 1 && i === a.length - 1 ? "end" : "middle"}">${dayFmt(r.t)}</text>`).join("") + `</g>`;
+  s += [...new Set(xt)].map((r, i, a) => `<text x="${X(readingDate(r))}" y="${H - 8}" text-anchor="${a.length > 1 && i === 0 ? "start" : a.length > 1 && i === a.length - 1 ? "end" : "middle"}">${D.dayLabel(r.day)}</text>`).join("") + `</g>`;
   s += `<line class="baseline" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
   for (const k of keys) {
-    const pts = runs.map(r => [X(+r.t), value(r, k)]).filter(p => p[1] !== null).map(([x, v]) => [x, Y(v)]);
-    if (pts.length > 1) s += `<path d="M${pts.map(p => p.join(",")).join("L")}" fill="none" stroke="${color(k)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${dash(k)}/>`;
-    if (pts.length <= 3) s += pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${D.DASHED[k] ? "var(--paper)" : color(k)}" stroke="${D.DASHED[k] ? color(k) : "var(--paper)"}" stroke-width="2"/>`).join("");
+    const points = runs.flatMap(r => {
+      const v = value(r, k);
+      return v === null ? [] : [{ day: readingDate(r), y: Y(v) }];
+    });
+    const pts = points.map(p => [X(p.day), p.y]);
+    const consecutive = (first, second) => second?.day - first?.day === 864e5;
+    const path = points.map((p, i) => (consecutive(points[i - 1], p) ? "L" : "M") + pts[i].join(",")).join("");
+    if (path.includes("L")) s += `<path d="${path}" fill="none" stroke="${color(k)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${dash(k)}/>`;
+    const markers = pts.filter((_, i) => pts.length <= 3 ||
+      (!consecutive(points[i - 1], points[i]) && !consecutive(points[i], points[i + 1])));
+    s += markers.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${D.DASHED[k] ? "var(--paper)" : color(k)}" stroke="${D.DASHED[k] ? color(k) : "var(--paper)"}" stroke-width="2"/>`).join("");
   }
   s += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" visibility="hidden"/><g id="hdots"></g>`;
   s += `<rect id="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg>`;
@@ -98,12 +106,12 @@ function crosshair(svg, runs, keys, X, Y) {
   hit.addEventListener("pointermove", ev => {
     const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
     const loc = p.matrixTransform(svg.getScreenCTM().inverse());
-    const run = runs.reduce((a, b) => (Math.abs(X(+b.t) - loc.x) < Math.abs(X(+a.t) - loc.x) ? b : a));
-    const x = X(+run.t);
+    const run = runs.reduce((a, b) => (Math.abs(X(readingDate(b)) - loc.x) < Math.abs(X(readingDate(a)) - loc.x) ? b : a));
+    const x = X(readingDate(run));
     xh.setAttribute("x1", x); xh.setAttribute("x2", x); xh.setAttribute("visibility", "visible");
     const rows = keys.map(k => [k, value(run, k)]).filter(r => r[1] !== null).sort((a, b) => a[1] - b[1]);
     dots.innerHTML = rows.map(([k, v]) => `<circle cx="${x}" cy="${Y(v)}" r="4.5" fill="${color(k)}" stroke="var(--paper)" stroke-width="2"/>`).join("");
-    showTip(ev, `${dayFmt(run.t)}, ${D.SESSIONS[run.session]} reading`, rows.map(([k, v]) =>
+    showTip(ev, `${D.dayLabel(run.day)}, ${D.SESSIONS[run.session]} slot · pulled ${run.stamp} MYT`, rows.map(([k, v]) =>
       [k, D.NAME[k], ctx.state.metric === "price" ? rm(v) : (v === 0 ? "best" : pct(v))]));
   });
   hit.addEventListener("pointerleave", () => { hideTip(); xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; });
