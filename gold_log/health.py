@@ -11,6 +11,7 @@ ACCOUNTS = {
     "uob": "UOB", "cimb": "CIMB eGIA", "public-bank": "Public Bank", "rhb": "RHB Paper Gold",
     "rhb-igold": "RHB iGold", "maybank": "Maybank GIA", "maybank-miga-i": "Maybank MIGA-i",
     "muamalat": "Muamalat Gold-i", "easigold": "Muamalat EasiGold",
+    "hsbc": "HSBC Gold Account",
     "bsn": "BSN", "bank-islam": "Bank Islam",
 }
 NO_BANK_PAGE = {"maybank", "maybank-miga-i"}  # Maybank's page refuses GitHub's servers; rates.my covers it

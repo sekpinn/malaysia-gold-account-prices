@@ -95,7 +95,9 @@ def judge(quotes: list[Quote], run_local: datetime, sess: str) -> list[Judged]:
     for q in quotes:
         t = when[id(q)]
         if q.source == "official":
-            status = "used" if is_fresh(t, run_local, sess) else "stale"
+            fresh = (t is not None and t.date() == slot_day(run_local, sess)
+                     if q.date_only else is_fresh(t, run_local, sess))
+            status = "used" if fresh else "stale"
         elif q.estimated:
             status = "estimated"
         else:

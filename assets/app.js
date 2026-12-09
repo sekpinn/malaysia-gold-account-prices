@@ -66,7 +66,7 @@ function boardCell(s, run, prevRun, key) {
   const move = before === null ? "" : buy > before ? `▲ ${(buy - before).toFixed(2)} · ` : buy < before ? `▼ ${(before - buy).toFixed(2)} · ` : "";
   const tags = (q.after_hours === "true" ? `<span class="tag" title="CIMB's evening rate, with a wider spread">eve</span>` : "")
     + (q.source !== "official" ? `<span class="tag" title="Bank page unavailable; price from rates.my">r.my</span>` : "");
-  return `<td data-key="${key}" data-s="${s}">${tags}<span class="p">${buy.toFixed(2)}</span><span class="mv">${move}${q.source === "official" ? "set" : "checked"} ${D.clock(q.price_time_myt)}</span></td>`;
+  return `<td data-key="${key}" data-s="${s}">${tags}<span class="p">${buy.toFixed(2)}</span><span class="mv">${move}${q.price_time_myt?.length === 10 ? "dated" : q.source === "official" ? "set" : "checked"} ${D.sourceTime(q.price_time_myt)}</span></td>`;
 }
 
 function renderBoard(latest) {
@@ -89,7 +89,7 @@ function renderBoard(latest) {
     const q = board[td.dataset.s].quotes[td.dataset.key];
     hover(td, `${D.NAME[q.key]}, ${D.SESSIONS[td.dataset.s]} reading`, [
       [q.key, "You buy at", rm(+q.bank_sells_rm_g)], [null, "You sell back at", rm(+q.bank_buys_rm_g)],
-      [null, "Price set", D.clock(q.price_time_myt)], [null, "Source", q.source === "official" ? "Bank page" : "rates.my"]]);
+      [null, "Source date/time", D.sourceTime(q.price_time_myt)], [null, "Source", q.source === "official" ? "Bank page" : "rates.my"]]);
   });
   const missing = D.SERIES.map(s => s[0]).filter(k => !runs.some(r => r && r.quotes[k])).map(k => D.NAME[k]);
   $("board-note").textContent = missing.length ? `No price from today yet: ${missing.join(", ")}.` : "";
@@ -118,7 +118,7 @@ function renderRanking(latest) {
   $("ranking").querySelectorAll(".rank-row").forEach(row => {
     const q = list.find(x => x.key === row.dataset.key);
     hover(row, q.name, [[q.key, "You buy at", rm(q.buy)], [null, "You sell back at", rm(q.sell)],
-      [null, selling ? "Below highest payout" : "Above cheapest", q.gapPct === 0 ? bestLabel : pct(q.gapPct)], [null, "Price set", D.clock(q.priceTime)]]);
+      [null, selling ? "Below highest payout" : "Above cheapest", q.gapPct === 0 ? bestLabel : pct(q.gapPct)], [null, "Source date/time", D.sourceTime(q.priceTime)]]);
   });
 }
 
@@ -171,7 +171,7 @@ function sourceCell(row, other) {
     label = gap > 0.1 ? `Differs by ${gap.toFixed(2)}%` : "Agrees";
   }
   if (row.status === "stale" && row.price_time_myt) label += `, ${D.dayLabel(row.price_time_myt.slice(0, 10))}`;
-  const time = row.price_time_myt ? (row.source === "official" ? "set " : "checked ") + D.clock(row.price_time_myt) : "";
+  const time = row.price_time_myt ? (row.price_time_myt.length === 10 ? "dated " : row.source === "official" ? "set " : "checked ") + D.sourceTime(row.price_time_myt) : "";
   return `<td><span class="st ${row.status}">${D.esc(label)}</span><span class="t">${rm(price(row))}${time ? " · " + time : ""}</span></td>`;
 }
 

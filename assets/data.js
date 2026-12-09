@@ -14,6 +14,7 @@ export const SERIES = [
   ["mbsb-bank", "MBSB PrimeGold-i", 9, false],
   ["muamalat", "Muamalat Gold-i", 8, false],
   ["easigold", "Muamalat EasiGold (<RM15k)", 8, true],
+  ["hsbc", "HSBC Gold Account", 10, false],
   ["bsn", "BSN", 6, false],
   ["bank-islam", "Bank Islam", 7, false],
 ];
@@ -195,6 +196,7 @@ export function clock(stamp) {
   const h = +stamp.slice(11, 13), m = stamp.slice(14, 16);
   return `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
 }
+export const sourceTime = stamp => stamp?.length === 10 ? dayLabel(stamp) : clock(stamp);
 export const dayLabel = day => `${+day.slice(8, 10)} ${MONTHS[+day.slice(5, 7) - 1]}`;
 export function weekday(day) {
   const t = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)));

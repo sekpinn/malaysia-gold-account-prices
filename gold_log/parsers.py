@@ -30,6 +30,7 @@ class Quote:
     quoted_at: str  # time as the source states it
     estimated: bool = False
     after_hours: bool = False
+    date_only: bool = False
 
     @property
     def spread_pct(self) -> float:
@@ -189,6 +190,25 @@ def parse_muamalat(page: str) -> list[Quote]:
         quotes.append(Quote(key, "Muamalat " + product, "Bank Muamalat", product, "official",
                             sells, buys, lines[stamp].removeprefix("Updated at ")))
     return quotes
+
+
+def parse_hsbc(page: str) -> list[Quote]:
+    lines = html_to_lines(page)
+    updated = _index(lines, lambda label: label.startswith("Exchange Rates updated as at:"), "HSBC update date")
+    match = re.fullmatch(r"Exchange Rates updated as at:\s*(\d{1,2})-(\d{1,2})-(\d{4})", lines[updated])
+    if not match:
+        raise LayoutChanged("HSBC update date changed")
+    table = _index(lines, lambda label: label == "Gold Price (0.10 troy oz)", "HSBC GLD units", updated)
+    row = _index(lines, lambda label: label == "GLD", "HSBC GLD row", table)
+    if lines[table + 1:row] != ["Currency", "Currency Name", "TT Sell", "TT Buy"]:
+        raise LayoutChanged("HSBC GLD columns changed")
+    prices = [_num(cell) for cell in lines[row + 2:row + 4]]
+    if lines[row + 1:row + 2] != ["Gold"] or len(prices) != 2 or None in prices:
+        raise LayoutChanged("HSBC GLD prices missing")
+    grams_per_gld = 31.1034768 / 10
+    sells, buys = _checked(*(price / grams_per_gld for price in prices))
+    return [Quote("hsbc", "HSBC Gold Account", "HSBC", "Gold Account (branch only)", "official",
+                  sells, buys, "/".join(match.groups()), date_only=True)]
 
 
 def _slug(text: str) -> str:

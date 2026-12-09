@@ -34,6 +34,7 @@ Join both files by `run_at_myt` and `session`. The benchmark converts Gold API U
 | CIMB eGIA (CIMB Clicks) | cimb.com.my gold rates page: the daytime price, and the evening rate after about 5pm |
 | Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. It often refuses automated requests; rates.my covers it then |
 | RHB Paper Gold, RHB iGold (CMMCA-i) | rhbgroup.com precious metals rates page, each with its own update time |
+| HSBC Gold Account | [HSBC Malaysia FX board](https://www.hsbc.com.my/investments/products/foreign-exchange/currency-rate/), dated indicative GLD bid/offer per 0.10 troy ounce, converted to RM/gram. Transactions are branch-only. |
 | Bank Islam BIGA-i | bankislam.com product page |
 | BSN MyGold Account-i | bsn.com.my product page |
 | Bank Muamalat Gold-i Account and EasiGold | [Bank Muamalat daily gold price](https://www.muamalat.com.my/gold-investment/muamalat-gold-i-account/), using the account row and the EasiGold tier below RM15,000 |
@@ -43,7 +44,7 @@ Join both files by `run_at_myt` and `session`. The benchmark converts Gold API U
 
 **Evening rate:** CIMB's daytime spread is under RM10/g. After about 5pm it quotes a wider evening spread; that is the real price at 10pm, so it counts and is flagged `after_hours`.
 
-Not covered: KFH, TNG e-Mas, Bank Rakyat, HSBC and OCBC, which publish no public price.
+Not covered: KFH, TNG e-Mas, Bank Rakyat and OCBC, which publish no public price.
 
 ## Notes
 

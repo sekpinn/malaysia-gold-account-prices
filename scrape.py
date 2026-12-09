@@ -27,6 +27,8 @@ SOURCES = [
      parsers.parse_maybank, 1, 25),  # often refuses automated requests; rates.my covers it then
     ("RHB", "https://www.rhbgroup.com/treasury-rates/precious-metal-exchange/index.html",
      parsers.parse_rhb, 3, 45),
+    ("HSBC", "https://www.hsbc.com.my/investments/products/foreign-exchange/currency-rate/",
+     parsers.parse_hsbc, 2, 25),
     ("Bank Islam", "https://www.bankislam.com/personal-banking/bank-islam-gold-account-biga-i/",
      parsers.parse_bank_islam, 2, 30),
     ("Bank Muamalat", "https://www.muamalat.com.my/gold-investment/muamalat-gold-i-account/",

@@ -5,7 +5,7 @@
   --paper: #f3eee3; --panel: #fbf8f1; --ink: #17140e; --ink-2: #5f584b; --ink-3: #8c8473;
   --rule: #d8cfbc; --rule-2: #e7e0d0; --grid: #e4dccb; --axis: #b9ae98;
   --gold: #a57c1b; --gold-soft: rgba(196, 151, 52, .16); --gold-line: #c49734;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #6a4ce2; --s7: #ec4647; --s9: #a27849; --s8: #25868a;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #6a4ce2; --s7: #ec4647; --s9: #a27849; --s10: #527b41; --s8: #25868a;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -16,7 +16,7 @@
     --paper: #12100c; --panel: #1a1712; --ink: #efe8d9; --ink-2: #a89f8c; --ink-3: #7d7565;
     --rule: #352f24; --rule-2: #2a251c; --grid: #2c271e; --axis: #4a4335;
     --gold: #d9b25a; --gold-soft: rgba(217, 178, 90, .14); --gold-line: #c49734;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #9887ef; --s7: #eb6263; --s9: #a27849; --s8: #59abae;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #9887ef; --s7: #eb6263; --s9: #a27849; --s10: #527b41; --s8: #59abae;
   }
 }
 

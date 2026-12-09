@@ -41,11 +41,16 @@ def slot_logged(rows: list[dict], sess: str, now: datetime) -> bool:
 
 
 def csv_rows(judged: list[Judged], sess: str, stamp: str) -> list[list[str]]:
+    def source_time(j: Judged) -> str:
+        if j.when is None:
+            return ""
+        return j.when.date().isoformat() if j.quote.date_only else j.when.strftime("%Y-%m-%d %H:%M")
+
     return [
         [stamp, sess, j.quote.key, j.quote.provider, j.quote.product, j.quote.source,
          f"{j.quote.bank_sells:.4f}", f"{j.quote.bank_buys:.4f}", f"{j.quote.spread_pct:.3f}",
          j.quote.quoted_at, str(j.quote.estimated).lower(), str(j.quote.after_hours).lower(),
-         j.when.strftime("%Y-%m-%d %H:%M") if j.when else "", j.status]
+         source_time(j), j.status]
         for j in judged
     ]
 

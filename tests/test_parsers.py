@@ -219,3 +219,23 @@ class FeedTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HsbcTests(unittest.TestCase):
+    PAGE = """<p>Exchange Rates updated as at: 9-12-2026</p>
+    <table><caption>Gold Price (0.10 troy oz)</caption>
+    <tr><th>Currency</th><th>Currency Name</th><th>TT Sell</th><th>TT Buy</th></tr>
+    <tr><th>GLD</th><td>Gold</td><td>1591.067</td><td>1528.6722</td></tr></table>"""
+
+    def test_hsbc_reads_gld_per_gram_and_keeps_date_only(self):
+        quote, = parsers.parse_hsbc(self.PAGE)
+        self.assertAlmostEqual(quote.bank_sells, 511.54, places=2)
+        self.assertAlmostEqual(quote.bank_buys, 491.48, places=2)
+        late = choose.judge([quote], datetime(2026, 12, 10, 0, 15), "overnight")
+        row, = report.csv_rows(late, "overnight", "2026-12-10 00:15")
+        self.assertEqual(row[-2:], ["2026-12-09", "used"])
+        stale, = choose.judge([quote], datetime(2026, 12, 10, 11, 35), "am")
+        self.assertEqual(stale.status, "stale")
+
+    def test_hsbc_checks_quoted_units(self):
+        with self.assertRaises(parsers.LayoutChanged):
+            parsers.parse_hsbc(self.PAGE.replace("0.10 troy oz", "1 troy oz"))
