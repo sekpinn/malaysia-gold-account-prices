@@ -2,3 +2,4 @@ run_at_myt,session,observed_at_utc,status,myr_per_gram,gold_usd_oz,gold_asof_utc
 2026-12-09 16:00,afternoon,2026-12-09T08:00:27+00:00,available,502.038851,3769.5,2026-12-09T08:00:07+00:00,4.1425,2026-12-08,https://api.gold-api.com/price/XAU,https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB
 2026-12-09 22:00,overnight,2026-12-09T14:00:13+00:00,available,503.438621,3780.01001,2026-12-09T14:00:06+00:00,4.1425,2026-12-08,https://api.gold-api.com/price/XAU,https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB
 2026-12-10 11:35,am,2026-12-10T03:35:21+00:00,available,503.142220,3786.01001,2026-12-10T03:35:07+00:00,4.1335,2026-12-09,https://api.gold-api.com/price/XAU,https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB
+2026-12-10 16:00,afternoon,2026-12-10T08:00:17+00:00,unavailable,,,,,,https://api.gold-api.com/price/XAU,https://api.frankfurter.dev/v2/rate/USD/MYR?providers=ECB
