@@ -32,7 +32,7 @@ Join both files by `run_at_myt` and `session`. The benchmark converts Gold API U
 | UOB Gold Savings Account | UOB's rates feed (`uob.com.my/wsm/stayinformed.do?path=gia`) |
 | Public Bank GIA | pbebank.com gold rates page |
 | CIMB eGIA (CIMB Clicks) | cimb.com.my gold rates page: the daytime price, and the evening rate after about 5pm |
-| Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. The collector retries its public counter-rate page. If the page times out, the source table shows the error and labels any qualifying rates.my fallback |
+| Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. The collector retries its public counter-rate page and tries the same URL in the runner’s standard browser after a timeout. If both fail, the source table shows the error and labels any qualifying rates.my fallback |
 | RHB Paper Gold, RHB iGold (CMMCA-i) | rhbgroup.com precious metals rates page, each with its own update time |
 | HSBC Gold Account | [HSBC Malaysia FX board](https://www.hsbc.com.my/investments/products/foreign-exchange/currency-rate/), dated indicative GLD bid/offer per 0.10 troy ounce, converted to RM/gram. Transactions are branch-only. |
 | Bank Islam BIGA-i | bankislam.com product page |

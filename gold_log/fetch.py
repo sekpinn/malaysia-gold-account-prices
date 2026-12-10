@@ -6,7 +6,9 @@ store. Verification stays on: the chain must still reach a trusted root.
 """
 from __future__ import annotations
 
+import shutil
 import ssl
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -51,3 +53,13 @@ def get(url: str, attempts: int = 3, timeout: int = TIMEOUT) -> str:
         if n + 1 < attempts:
             time.sleep(3 * (n + 1))
     raise RuntimeError(f"{type(last).__name__}: {last}") from last
+
+def browser_page(url: str, timeout: int = 25) -> str:
+    """Read an ordinary public page with the runner's browser after an HTTP timeout."""
+    browser = shutil.which("google-chrome") or shutil.which("chromium")
+    if browser is None:
+        raise FileNotFoundError("Chrome or Chromium unavailable")
+    result = subprocess.run([browser, "--headless", "--dump-dom", "--disable-gpu",
+                             f"--timeout={(timeout - 3) * 1000}", url],
+                            capture_output=True, timeout=timeout, check=True)
+    return result.stdout.decode("utf-8", "replace")

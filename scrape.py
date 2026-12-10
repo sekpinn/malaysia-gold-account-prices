@@ -8,6 +8,7 @@ import csv
 import json
 import logging
 import os
+import subprocess
 import sys
 import urllib.error
 from datetime import date, datetime, timezone
@@ -65,7 +66,16 @@ def collect() -> tuple[list[parsers.Quote], dict[str, str]]:
         try:
             return name, parse(fetch.get(url, attempts, timeout)), None
         except Exception as exc:
-            return name, [], source_error(exc)
+            error = source_error(exc)
+            if name == "Maybank" and error == "Request timed out":
+                try:
+                    result = parse(fetch.browser_page(url))
+                except (OSError, TimeoutError, subprocess.SubprocessError, parsers.LayoutChanged):
+                    log.info("Maybank browser fallback could not read the public quote")
+                else:
+                    log.info("Maybank public quote loaded in the browser")
+                    return name, result, None
+            return name, [], error
 
     with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
         for name, result, error in pool.map(read, SOURCES):
