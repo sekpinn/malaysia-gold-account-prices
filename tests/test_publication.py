@@ -72,3 +72,14 @@ class RecoveryTests(unittest.TestCase):
                 publication.publish_history(reading)
             self.assertEqual(len(list(csv.DictReader(bank.read_text().splitlines()))), 1)
             self.assertEqual(len(list(csv.DictReader(gold.read_text().splitlines()))), 1)
+
+    def test_audit_rejects_partial_saved_reading(self):
+        stamp = {"run_at_myt": "2026-12-10 11:35", "session": "am"}
+        expected = [dict(stamp, key="uob"), dict(stamp, key="maybank")]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "prices.csv"
+            fields = ("run_at_myt", "session", "key")
+            path.write_text(",".join(fields) + "\n")
+            publication.append_reading(path, fields, stamp, expected[:1])
+            with self.assertRaisesRegex(ValueError, "differs"):
+                publication.verify_saved(path, fields, stamp, expected)

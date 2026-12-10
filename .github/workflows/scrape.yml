@@ -17,6 +17,10 @@ on:
       due_at:
         description: "Scheduled attempt (Unix seconds, supplied by the clock)"
         type: string
+      check_sources:
+        description: "Test source feeds without recording or publishing prices"
+        type: boolean
+        default: false
       once_per_slot:
         description: "Skip if this reading is already logged (the clock sets this)"
         type: boolean
@@ -32,7 +36,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  probe:
+    if: inputs.check_sources == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Read all public gold sources
+        run: python scrape.py --check-sources
+
   scrape:
+    if: inputs.check_sources != true
     runs-on: ubuntu-latest  # follows GitHub's current image, so it never hits an image retirement
     timeout-minutes: 10
     steps:

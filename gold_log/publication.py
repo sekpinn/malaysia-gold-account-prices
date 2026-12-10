@@ -8,6 +8,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -91,9 +92,24 @@ def publish_history(reading):
         return
     stamp = {"run_at_myt": reading["run_at_myt"], "session": reading["session"]}
     rows = [dict(quote, **stamp) for quote in reading["quotes"]]
-    append_reading(history / "bank-prices.csv", report.CSV_HEADER, reading, rows)
+    bank_path = history / "bank-prices.csv"
+    gold_path = history / "gold-benchmark.csv"
+    append_reading(bank_path, report.CSV_HEADER, reading, rows)
+    verify_saved(bank_path, report.CSV_HEADER, stamp, rows)
     if reading.get("benchmark"):
-        append_reading(history / "gold-benchmark.csv", benchmark.FIELDS, reading, [reading["benchmark"]])
+        reference = [reading["benchmark"]]
+        append_reading(gold_path, benchmark.FIELDS, reading, reference)
+        verify_saved(gold_path, benchmark.FIELDS, stamp, reference)
+
+
+def verify_saved(path, fields, stamp, expected):
+    with path.open(encoding="utf-8", newline="") as file:
+        saved = [row for row in csv.DictReader(file)
+                 if all(row[key] == value for key, value in stamp.items())]
+    def contents(rows):
+        return Counter(tuple(row.get(field, "") for field in fields) for row in rows)
+    if contents(saved) != contents(expected):
+        raise ValueError(f"{path.name} differs from the saved reading for {stamp['run_at_myt']}")
 
 
 def seal_reading(reading):

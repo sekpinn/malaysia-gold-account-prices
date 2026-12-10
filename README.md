@@ -23,7 +23,7 @@ A separate heartbeat workflow checks the clock every four hours, restarts a stop
 - [Bank buy and sell prices](https://sekpinn.github.io/malaysia-gold-account-prices/history/bank-prices.csv)
 - [Underlying gold benchmarks](https://sekpinn.github.io/malaysia-gold-account-prices/history/gold-benchmark.csv)
 
-Join both files by `run_at_myt` and `session`. The benchmark converts Gold API USD per troy ounce to MYR per gram using the ECB daily USD/MYR rate via Frankfurter. It includes the source timestamps and started after the bank log. Each successful run updates both the public archive and the encrypted backup.
+Join both files by `run_at_myt` and `session`. The benchmark converts Gold API USD per troy ounce to MYR per gram using the ECB daily USD/MYR rate via Frankfurter. It includes the source timestamps and started after the bank log. Each successful run checks the bank and benchmark CSV rows against its captured reading before publishing it and also writes an encrypted backup.
 
 ## Sources
 
@@ -32,7 +32,7 @@ Join both files by `run_at_myt` and `session`. The benchmark converts Gold API U
 | UOB Gold Savings Account | UOB's rates feed (`uob.com.my/wsm/stayinformed.do?path=gia`) |
 | Public Bank GIA | pbebank.com gold rates page |
 | CIMB eGIA (CIMB Clicks) | cimb.com.my gold rates page: the daytime price, and the evening rate after about 5pm |
-| Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. It often refuses automated requests; rates.my covers it then |
+| Maybank GIA, MIGA-i (below 100 g) | maybank2u.com.my gold and silver rates page. The collector retries its public counter-rate page. If the page times out, the source table shows the error and labels any qualifying rates.my fallback |
 | RHB Paper Gold, RHB iGold (CMMCA-i) | rhbgroup.com precious metals rates page, each with its own update time |
 | HSBC Gold Account | [HSBC Malaysia FX board](https://www.hsbc.com.my/investments/products/foreign-exchange/currency-rate/), dated indicative GLD bid/offer per 0.10 troy ounce, converted to RM/gram. Transactions are branch-only. |
 | Bank Islam BIGA-i | bankislam.com product page |

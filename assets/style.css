@@ -238,6 +238,7 @@ details p, details li { color: var(--ink-2); font-size: 14px; }
   .gap .track { display: none; }
   .rank-head > :nth-child(3) { font-size: 0; }
   .rank-head > :nth-child(3)::after { content: "vs cheapest"; font-size: 11px; }
+  :root[data-side="sell"] .rank-head > :nth-child(3)::after { content: "vs highest"; }
   .rank-row .lost { display: block; margin: 0; min-width: 0; }
   .db-row, .db-axis { grid-template-columns: 128px 1fr; }
   .db-row .val, .db-axis > :last-child { display: none; }
@@ -255,6 +256,10 @@ details p, details li { color: var(--ink-2); font-size: 14px; }
   .board td:first-child { font-size: 13.5px; white-space: normal; }
   .board .mv { font-size: 10.5px; }
   .board td.low .mv::before { content: "lowest · "; }
+  :root[data-side="sell"] .board td.low .mv::before { content: "highest · "; }
+  #gold-readings th:first-child { font-size: 10.5px; }
+  #gold-readings th:first-child::after { content: none; }
+  #gold-readings td { white-space: normal; overflow-wrap: anywhere; }
   .tag { margin-right: 3px; padding: 2px 3px 1px; font-size: 8.5px; }
 }
 

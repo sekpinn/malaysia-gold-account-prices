@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import sys
+import urllib.error
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -24,7 +25,7 @@ SOURCES = [
     ("CIMB", "https://www.cimb.com.my/en/personal/help-support/rates-charges/"
      "interest-rates-charges/interest-rates/gold-investment-account.html", parsers.parse_cimb, 3, 45),
     ("Maybank", "https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/rates/gold_and_silver.page",
-     parsers.parse_maybank, 1, 25),  # often refuses automated requests; rates.my covers it then
+     parsers.parse_maybank, 2, 25),
     ("RHB", "https://www.rhbgroup.com/treasury-rates/precious-metal-exchange/index.html",
      parsers.parse_rhb, 3, 45),
     ("HSBC", "https://www.hsbc.com.my/investments/products/foreign-exchange/currency-rate/",
@@ -43,28 +44,41 @@ SITE = "https://sekpinn.github.io/malaysia-gold-account-prices/"
 log = logging.getLogger("scrape")
 
 
-def collect() -> tuple[list[parsers.Quote], list[str]]:
+def source_error(exc: Exception) -> str:
+    cause = exc.__cause__ or exc
+    if isinstance(cause, urllib.error.URLError) and not isinstance(cause, urllib.error.HTTPError):
+        cause = cause.reason
+    if isinstance(cause, TimeoutError):
+        return "Request timed out"
+    if isinstance(cause, urllib.error.HTTPError):
+        return f"HTTP {cause.code}"
+    if isinstance(cause, parsers.LayoutChanged):
+        return "Quote layout unrecognised"
+    return "Source unavailable"
+
+
+def collect() -> tuple[list[parsers.Quote], dict[str, str]]:
     quotes: list[parsers.Quote] = []
-    failures: list[str] = []
+    failures: dict[str, str] = {}
     def read(source):
         name, url, parse, attempts, timeout = source
         try:
-            return name, parse(fetch.get(url, attempts, timeout))
+            return name, parse(fetch.get(url, attempts, timeout)), None
         except Exception as exc:
-            log.warning("%s failed: %s", name, type(exc).__name__)
-            return name, None
+            return name, [], source_error(exc)
 
     with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
-        for name, result in pool.map(read, SOURCES):
-            if result is None:
-                failures.append(name)
+        for name, result, error in pool.map(read, SOURCES):
+            if error:
+                log.warning("%s: %s", name, error)
+                failures[name] = error
             else:
                 quotes.extend(result)
                 log.info("%s: %d quote(s)", name, len(result))
     return quotes, failures
 
 
-def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) -> None:
+def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict, failures: dict[str, str]) -> None:
     DATA.mkdir(exist_ok=True)
     prices = DATA / "prices.csv"
     new_file = not prices.exists()
@@ -77,6 +91,7 @@ def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) ->
     latest = {"benchmark": reference, "run_at_myt": stamp, "session": sess, "summary": report.badge_summary(choose.used(judged)),
               "quotes": [dict(zip(report.CSV_HEADER[2:], row[2:]))
                          for row in report.csv_rows(judged, sess, stamp)]}
+    latest["source_failures"] = failures
     if os.environ.get("GOLD_SCHEDULED_AT"):
         latest["scheduled_at_myt"] = os.environ["GOLD_SCHEDULED_AT"]
         latest["attempt"] = int(os.environ["GOLD_ATTEMPT"])
@@ -92,6 +107,15 @@ def save(judged: list[choose.Judged], sess: str, stamp: str, reference: dict) ->
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    if "--check-sources" in sys.argv:
+        quotes, failures = collect()
+        for quote in quotes:
+            log.info("%s · %s · %s · buy RM%.4f/g · sell RM%.4f/g%s", quote.key, quote.source,
+                     quote.quoted_at, quote.bank_sells, quote.bank_buys,
+                     " · estimated" if quote.estimated else "")
+        log.info("%d quotes from %d sources. %d source failures.", len(quotes),
+                 len(SOURCES) - len(failures), len(failures))
+        return 0 if quotes else 1
     now = datetime.now(timezone.utc)
     sess = os.environ.get("GOLD_SCHEDULED_SESSION") or report.session(now)
     stamp = now.astimezone(report.MYT).strftime("%Y-%m-%d %H:%M")
@@ -115,10 +139,13 @@ def main() -> int:
     if not choose.used(judged):
         log.error("No usable prices for this reading")
         return 1
-    save(judged, sess, stamp, reference)
-    text = report.summary(choose.used(judged), report.SESSION_LABEL[sess] + " run", stamp, failures) + "\n" + SITE
+    save(judged, sess, stamp, reference, failures)
+    text = report.summary(choose.used(judged), report.SESSION_LABEL[sess] + " run", stamp, [f"{name}: {reason}" for name, reason in failures.items()]) + "\n" + SITE
     log.info("\n%s", text)
-    telegram.send(text)
+    try:
+        telegram.send(text)
+    except (TimeoutError, OSError):
+        log.warning("Telegram notification unavailable")
     return 0
 
 

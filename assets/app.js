@@ -8,6 +8,7 @@ const selling = new URLSearchParams(location.search).get("side") === "sell";
 const side = selling ? "sell" : "buy";
 const price = q => D.quotePrice(q, side);
 const bestLabel = selling ? "Highest payout" : "Cheapest";
+document.documentElement.dataset.side = side;
 const state = { side, session: "am", metric: "price", range: 90, amount: selling ? 1 : 1000, hidden: new Set() };
 let RUNS = [];
 
@@ -59,7 +60,9 @@ function boardCell(s, run, prevRun, key) {
   const q = run.quotes[key];
   if (!q) {
     const off = run.all.find(r => r.key === key && r.source === "official");
-    const why = off && off.status === "stale" ? `last set ${D.dayLabel(off.price_time_myt.slice(0, 10))}` : "not read";
+    const fallback = run.all.find(r => r.key === key && r.source === "rates.my");
+    const why = off?.status === "stale" && off.price_time_myt ?
+      `dated ${D.dayLabel(off.price_time_myt.slice(0, 10))}` : D.quoteAvailability({ official: off, ratesmy: fallback });
     return `<td class="none" title="No price from today (${D.esc(why)})">–<span class="mv">${D.esc(why)}</span></td>`;
   }
   const buy = price(q), before = prevRun && prevRun.quotes[key] ? price(prevRun.quotes[key]) : null;
@@ -112,7 +115,7 @@ function renderRanking(latest) {
     const g = proceeds(q);
     return `<div class="rank-row" data-key="${q.key}">
       <span class="i">${q.rank}</span>
-      <span class="nm">${mark(q.key)}<span class="nm-t">${D.esc(q.name)}</span>${q.evening ? `<span class="tag">eve</span>` : ""}</span>
+      <span class="nm">${mark(q.key)}<span class="nm-t">${D.esc(q.name)}</span>${q.evening ? `<span class="tag">eve</span>` : ""}${q.source !== "official" ? `<span class="tag" title="Fallback quote from rates.my">r.my</span>` : ""}</span>
       <span class="gap">${q.gapPct === 0 ? `<span class="best">${bestLabel}</span>` :
         `<span class="track"><span class="bar${D.DASHED[q.key] ? " second" : ""}" style="width:${(q.gapPct / max * 100).toFixed(2)}%;background-color:${color(q.key)}"></span></span><span class="pv num">${pct(q.gapPct)}</span>`}</span>
       <span class="r num price">${rm(q[side])}</span>
@@ -150,7 +153,7 @@ function renderSpread(latest) {
   if (!latest) return;
   const list = D.ranked(latest, side);
   const lo = Math.min(...list.map(q => q.sell)), hi = Math.max(...list.map(q => q.buy));
-  const pad = (hi - lo) * 0.04, a = lo - pad, b = hi + pad, X = v => ((v - a) / (b - a) * 100).toFixed(2) + "%";
+  const pad = Math.max((hi - lo) * 0.04, 0.01), a = lo - pad, b = hi + pad, X = v => ((v - a) / (b - a) * 100).toFixed(2) + "%";
   $("spread").innerHTML = [...list].sort((p, q) => p.spreadPct - q.spreadPct).map(q => `
     <div class="db-row" data-key="${q.key}">
       <span class="nm">${mark(q.key)}${D.esc(q.name)}</span>
@@ -175,25 +178,32 @@ function renderSpread(latest) {
 /* ---------- 05 Best time of day ---------- */
 /* ---------- 06 Sources ---------- */
 const STATUS_TEXT = { used: "Used", agrees: "Agrees", differs: "Differs", stale: "Old price", estimated: "Estimated" };
-function sourceCell(row, other) {
-  if (!row) return `<td><span class="st missing">Not read</span></td>`;
+function sourceCell(row, other, diagnostic = "Not read") {
+  if (!row) return `<td><span class="st missing">${D.esc(diagnostic)}</span></td>`;
   let label = STATUS_TEXT[row.status] || row.status;
-  if (other && ["agrees", "differs"].includes(row.status)) {
-    const gap = D.gapFromBest(price(row), price(other));
-    label = gap > 0.1 ? `Differs by ${gap.toFixed(2)}%` : "Agrees";
+  if (other && row.status === "differs") {
+    const gap = Math.max(D.gapFromBest(+row.bank_sells_rm_g, +other.bank_sells_rm_g),
+      D.gapFromBest(+row.bank_buys_rm_g, +other.bank_buys_rm_g));
+    label = `Differs by ${gap.toFixed(2)}%`;
   }
   if (row.status === "stale" && row.price_time_myt) label += `, ${D.dayLabel(row.price_time_myt.slice(0, 10))}`;
   const time = row.price_time_myt ? (row.price_time_myt.length === 10 ? "dated " : row.source === "official" ? "set " : "checked ") + D.sourceTime(row.price_time_myt) : "";
   return `<td><span class="st ${row.status}">${D.esc(label)}</span><span class="t">${rm(price(row))}${time ? " · " + time : ""}</span></td>`;
 }
 
-function renderSources(latest) {
+const BANK_SOURCE = {
+  uob: "UOB", cimb: "CIMB", "public-bank": "Public Bank", rhb: "RHB", "rhb-igold": "RHB",
+  maybank: "Maybank", "maybank-miga-i": "Maybank", hsbc: "HSBC", bsn: "BSN", "bank-islam": "Bank Islam",
+  muamalat: "Bank Muamalat", easigold: "Bank Muamalat",
+};
+
+function renderSources(latest, failures = {}) {
   if (!latest) return;
   $("src-sub").textContent = `At the ${D.SESSIONS[latest.session]} reading, ${D.dayLabel(latest.day)}, read at ${D.clock(latest.stamp)}. Gold dot: the price that counts.`;
   $("sources").innerHTML = `<thead><tr><th>Account</th><th>Bank's own page</th><th>rates.my</th><th class="r">Counted</th></tr></thead><tbody>` +
     D.sourceChecks(latest).map(c => {
       const q = latest.quotes[c.key];
-      return `<tr data-key="${c.key}"><td>${who(c.key)}</td>${sourceCell(c.official, c.ratesmy)}${sourceCell(c.ratesmy, c.official)}
+      return `<tr data-key="${c.key}"><td>${who(c.key)}</td>${sourceCell(c.official, c.ratesmy, c.key === "mbsb-bank" ? "App quote only" : failures[BANK_SOURCE[c.key]])}${sourceCell(c.ratesmy, c.official, failures["rates.my"])}
         <td class="r num">${q ? rm(price(q)) : `<span class="st missing">${D.quoteAvailability(c)}</span>`}</td></tr>`;
     }).join("") + `</tbody>`;
 }
@@ -318,7 +328,7 @@ async function refreshReadings() {
   if (!fallback) renderGoldReadings(latest, readings.map(r => r.benchmark).filter(Boolean));
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
-  renderSources(latest);
+  renderSources(latest, readings?.find(r => r.run_at_myt === latest?.stamp)?.source_failures);
   if (historicalRuns && latest?.stamp !== previousStamp) updateHistory(historyRuns());
 }
 main();
