@@ -141,7 +141,14 @@ export function sourceChecks(run) {
     key,
     official: run.all.find(r => r.key === key && r.source === "official") || null,
     ratesmy: run.all.find(r => r.key === key && r.source === "rates.my") || null,
-  })).filter(c => c.official || c.ratesmy);
+  }));
+}
+
+export function quoteAvailability(check) {
+  const statuses = [check.official?.status, check.ratesmy?.status];
+  if (statuses.includes("stale")) return "Old quote";
+  if (statuses.includes("estimated")) return "Estimate only";
+  return "No quote";
 }
 
 export const grams = (amount, buyPrice) => (amount > 0 && buyPrice > 0 ? amount / buyPrice : 0);

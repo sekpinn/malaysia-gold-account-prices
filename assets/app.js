@@ -1,5 +1,5 @@
 // Gold Sheet page. Data rules live in data.js; the history chart in chart.js; helpers in ui.js.
-import { initHistory } from "./chart.js";
+import { initHistory, updateHistory } from "./chart.js";
 import * as D from "./data.js";
 import { $, color, rm, pct, mark, who, initTip, hover } from "./ui.js";
 
@@ -96,6 +96,10 @@ function renderBoard(latest) {
 }
 
 /* ---------- 02 Ranking + calculator ---------- */
+function unquotedAccounts(run) {
+  return D.sourceChecks(run).filter(check => !run.quotes[check.key]);
+}
+
 function renderRanking(latest) {
   if (!latest) return;
   const list = D.ranked(latest, side), max = Math.max(...list.map(q => q.gapPct), 0.01);
@@ -114,8 +118,13 @@ function renderRanking(latest) {
       <span class="r num price">${rm(q[side])}</span>
       <span class="r num"><b>${format(g)}</b><span class="lost">${q.gapPct > 0 ? "−" + format(bestG - g) : ""}</span></span>
     </div>`;
-  }).join("");
-  $("ranking").querySelectorAll(".rank-row").forEach(row => {
+  }).join("") + unquotedAccounts(latest).map(check => `
+    <div class="rank-row no-quote" data-key="${check.key}">
+      <span class="i" aria-label="Unranked">—</span>${who(check.key)}
+      <span class="quote-availability">${D.quoteAvailability(check)}</span>
+      <span class="r num price">—</span><span class="r num">—</span>
+    </div>`).join("");
+  $("ranking").querySelectorAll(".rank-row:not(.no-quote)").forEach(row => {
     const q = list.find(x => x.key === row.dataset.key);
     hover(row, q.name, [[q.key, "You buy at", rm(q.buy)], [null, "You sell back at", rm(q.sell)],
       [null, selling ? "Below highest payout" : "Above cheapest", q.gapPct === 0 ? bestLabel : pct(q.gapPct)], [null, "Source date/time", D.sourceTime(q.priceTime)]]);
@@ -151,9 +160,12 @@ function renderSpread(latest) {
         <span class="db-dot" style="left:${X(q.buy)};background:${color(q.key)}"></span>
       </span>
       <span class="val num">${q.spreadPct.toFixed(1)}% <span style="color:var(--ink-3)">(${rm(q.buy - q.sell)})</span></span>
+    </div>`).join("") + unquotedAccounts(latest).map(check => `
+    <div class="db-row no-quote" data-key="${check.key}">
+      ${who(check.key)}<span class="quote-availability">${D.quoteAvailability(check)}</span><span class="val">—</span>
     </div>`).join("") +
     `<div class="db-axis"><span></span><span class="ends num"><span>${rm(a)}</span><span>${rm(b)}</span></span><span class="r">spread</span></div>`;
-  $("spread").querySelectorAll(".db-row").forEach(row => {
+  $("spread").querySelectorAll(".db-row:not(.no-quote)").forEach(row => {
     const q = list.find(x => x.key === row.dataset.key);
     hover(row, q.name, [[q.key, "You buy at", rm(q.buy)], [null, "You sell back at", rm(q.sell)],
       [null, "Lost on a same-day round trip", q.spreadPct.toFixed(2) + "%"]]);
@@ -181,8 +193,8 @@ function renderSources(latest) {
   $("sources").innerHTML = `<thead><tr><th>Account</th><th>Bank's own page</th><th>rates.my</th><th class="r">Counted</th></tr></thead><tbody>` +
     D.sourceChecks(latest).map(c => {
       const q = latest.quotes[c.key];
-      return `<tr><td>${who(c.key)}</td>${sourceCell(c.official, c.ratesmy)}${sourceCell(c.ratesmy, c.official)}
-        <td class="r num">${q ? rm(price(q)) : `<span class="st missing">None today</span>`}</td></tr>`;
+      return `<tr data-key="${c.key}"><td>${who(c.key)}</td>${sourceCell(c.official, c.ratesmy)}${sourceCell(c.ratesmy, c.official)}
+        <td class="r num">${q ? rm(price(q)) : `<span class="st missing">${D.quoteAvailability(c)}</span>`}</td></tr>`;
     }).join("") + `</tbody>`;
 }
 
@@ -244,6 +256,11 @@ async function main() {
 
 let historicalRuns;
 
+function historyRuns() {
+  return [...new Map([...historicalRuns, ...RUNS].map(run => [run.stamp + "/" + run.session, run])).values()]
+    .sort((a, b) => a.t - b.t);
+}
+
 async function getHistory() {
   if (!historicalRuns) {
     const response = await fetch("history/bank-prices.csv", { cache: "no-cache", signal: AbortSignal.timeout(20000) });
@@ -255,7 +272,8 @@ async function getHistory() {
 
 async function loadHistory() {
   try {
-    initHistory(state, await getHistory(), writeHash);
+    await getHistory();
+    initHistory(state, historyRuns(), writeHash);
   } catch {
     $("hist-cap").textContent = "The chart is temporarily unavailable. You can try the CSV links.";
   }
@@ -268,6 +286,7 @@ async function refreshReadings() {
   if (refreshing) return;
   refreshing = true;
   lastAttempt = Date.now();
+  const previousStamp = latestRun()?.stamp;
   let readings;
   let fallback = false;
   try {
@@ -300,5 +319,6 @@ async function refreshReadings() {
   if (!new URLSearchParams(location.hash.slice(1)).get("s") && latest) state.session = latest.session;
   renderMast(latest); renderBoard(latest); renderRanking(latest); renderSpread(latest);
   renderSources(latest);
+  if (historicalRuns && latest?.stamp !== previousStamp) updateHistory(historyRuns());
 }
 main();

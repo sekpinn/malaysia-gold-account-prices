@@ -57,6 +57,11 @@ test("sourceChecks pairs each bank page with its rates.my reading", () => {
   assert.equal(uob.ratesmy.status, "agrees");
   assert.equal(checks.find(c => c.key === "bsn").official.status, "stale");
   assert.equal(checks.find(c => c.key === "mbsb-bank").ratesmy.status, "estimated");
+  assert.deepEqual(checks.map(c => c.key), d.SERIES.map(([key]) => key));
+  assert.equal(d.quoteAvailability(checks.find(c => c.key === "hsbc")), "No quote");
+  assert.equal(d.quoteAvailability(checks.find(c => c.key === "bsn")), "Old quote");
+  assert.equal(d.quoteAvailability(checks.find(c => c.key === "mbsb-bank")), "Estimate only");
+  assert.deepEqual(d.ranked(run, "sell").map(q => q.key), ["uob", "cimb"]);
 });
 
 test("grams for an amount", () => {

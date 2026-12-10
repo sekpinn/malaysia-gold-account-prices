@@ -18,12 +18,14 @@ function seg(id, options, key) {
   }
 }
 
-function legend() {
+function legend(runs) {
+  const quoted = new Set(runs.flatMap(run => Object.keys(run.quotes)));
   $("legend").innerHTML = "";
   for (const [key, name] of D.SERIES) {
     const li = document.createElement("li"), b = document.createElement("button");
     b.type = "button"; b.setAttribute("aria-pressed", String(!ctx.state.hidden.has(key)));
-    b.innerHTML = `${swatch(key)}${D.esc(name)}`;
+    b.disabled = !quoted.has(key);
+    b.innerHTML = `${swatch(key)}${D.esc(name)}${b.disabled ? ' <small>No data</small>' : ""}`;
     b.onclick = () => {
       const h = ctx.state.hidden;
       h.has(key) ? h.delete(key) : h.add(key);
@@ -48,9 +50,9 @@ export function renderHistory() {
   seg("f-session", D.SESSION_KEYS.map(k => [k, D.SESSIONS[k]]), "session");
   seg("f-metric", [["price", "RM / gram"], ["pct", state.side === "sell" ? "% below highest" : "% above cheapest"]], "metric");
   seg("f-range", [[30, "30 days"], [90, "90 days"], [3650, "All"]], "range");
-  legend();
   const cutoff = Date.now() - state.range * 864e5;
   const runs = D.lastRunPerDay(ctx.runs.filter(r => r.session === state.session && r.t >= cutoff));
+  legend(runs);
   $("hist-cap").textContent = (state.metric === "price" ? state.side + " price, RM per gram" : (state.side === "sell" ? "% below highest buyback" : "% above the cheapest account"))
     + `, ${D.SESSIONS[state.session]} reading each day. Dashed lines are a bank's second account.`;
   draw(runs);
@@ -115,6 +117,12 @@ function crosshair(svg, runs, keys, X, Y) {
       [k, D.NAME[k], ctx.state.metric === "price" ? rm(v) : (v === 0 ? "best" : pct(v))]));
   });
   hit.addEventListener("pointerleave", () => { hideTip(); xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; });
+}
+
+export function updateHistory(runs) {
+  if (!ctx) return;
+  ctx.runs = runs;
+  renderHistory();
 }
 
 export function initHistory(state, runs, onChange) {
