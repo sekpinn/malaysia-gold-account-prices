@@ -1,48 +1,48 @@
 {
  "bank-islam": {
   "official": "2026-12-10",
-  "used": "2026-12-11"
+  "used": "2026-12-12"
  },
  "bsn": {
-  "official": "2026-12-11",
+  "official": "2026-12-12",
   "used": "2026-12-11"
  },
  "cimb": {
-  "official": "2026-12-11",
-  "used": "2026-12-11"
+  "official": "2026-12-12",
+  "used": "2026-12-12"
  },
  "easigold": {
-  "official": "2026-12-11",
+  "official": "2026-12-12",
   "used": "2026-12-11"
  },
  "hsbc": {
-  "official": "2026-12-11",
+  "official": "2026-12-12",
   "used": "2026-12-11"
  },
  "maybank": {
-  "used": "2026-12-11"
+  "used": "2026-12-12"
  },
  "maybank-miga-i": {
-  "used": "2026-12-11"
+  "used": "2026-12-12"
  },
  "muamalat": {
-  "official": "2026-12-11",
+  "official": "2026-12-12",
   "used": "2026-12-11"
  },
  "public-bank": {
-  "official": "2026-12-11",
-  "used": "2026-12-11"
+  "official": "2026-12-12",
+  "used": "2026-12-12"
  },
  "rhb": {
-  "official": "2026-12-11",
+  "official": "2026-12-12",
   "used": "2026-12-11"
  },
  "rhb-igold": {
-  "official": "2026-12-11",
-  "used": "2026-12-11"
+  "official": "2026-12-12",
+  "used": "2026-12-12"
  },
  "uob": {
-  "official": "2026-12-11",
-  "used": "2026-12-11"
+  "official": "2026-12-12",
+  "used": "2026-12-12"
  }
 }
