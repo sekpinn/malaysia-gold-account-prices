@@ -518,3 +518,22 @@ run_at_myt,session,key,provider,product,source,bank_sells_rm_g,bank_buys_rm_g,sp
 2026-12-14 16:00,afternoon,maybank-miga-i,Maybank,Islamic Gold Account-i (MIGA-i),rates.my,520.5100,489.6200,5.935,"14 Dec 2026, 3:02 PM MYT",false,false,2026-12-14 15:02,used
 2026-12-14 16:00,afternoon,bsn,BSN,MyGold Account-i,rates.my,522.5000,494.9800,5.267,"14 Dec 2026, 3:02 PM MYT",false,false,2026-12-14 15:02,agrees
 2026-12-14 16:00,afternoon,public-gold,Public Gold,eGold (GAP 24K),rates.my,542.0000,497.2500,8.256,"14 Dec 2026, 3:02 PM MYT",true,false,2026-12-14 15:02,estimated
+2026-12-14 22:00,overnight,uob,UOB,Gold Savings Account (GIA),official,500.5000,494.0000,1.299,14/12/2026 14:40,false,false,2026-12-14 14:40,used
+2026-12-14 22:00,overnight,public-bank,Public Bank,Gold Investment Account,official,508.7000,489.1900,3.835,14 December 2026 09:30 PM,false,false,2026-12-14 21:30,used
+2026-12-14 22:00,overnight,cimb,CIMB,eGIA (CIMB Clicks),official,526.2000,466.2000,11.403,"5:10 pm, 14 Dec 2026, Monday",false,true,2026-12-14 17:10,used
+2026-12-14 22:00,overnight,rhb,RHB,MCA Precious Metals (Paper Gold),official,510.0040,480.4985,5.785,"05:00:01 PM, 14 DEC 2026",false,false,2026-12-14 17:00,used
+2026-12-14 22:00,overnight,rhb-igold,RHB,CMMCA-i Gold Investment (iGold),official,521.8700,495.1300,5.124,"08:30:01 AM, 14 Dec 2026",false,false,2026-12-14 08:30,used
+2026-12-14 22:00,overnight,hsbc,HSBC,Gold Account (branch only),official,512.2825,492.1929,3.922,14/12/2026,false,false,2026-12-14,used
+2026-12-14 22:00,overnight,muamalat,Bank Muamalat,Gold-i Account,official,537.5100,499.8300,7.010,14/12/2026 9:30 am,false,false,2026-12-14 09:30,used
+2026-12-14 22:00,overnight,easigold,Bank Muamalat,EasiGold (<RM15k),official,503.0210,496.8480,1.227,14/12/2026 9:30 am,false,false,2026-12-14 09:30,used
+2026-12-14 22:00,overnight,bsn,BSN,MyGold Account-i,official,522.5000,494.9800,5.267,14 December 2026; 9.30AM,false,false,2026-12-14 09:30,used
+2026-12-14 22:00,overnight,uob,UOB,Gold Investment Account (GIA),rates.my,500.5000,494.0000,1.299,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,cimb,CIMB,e-Gold Investment Account (eGIA),rates.my,501.7000,492.3000,1.874,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,maybank,Maybank,Gold Investment Account (GIA),rates.my,507.8900,488.5900,3.800,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,public-bank,Public Bank,Gold Investment Account,rates.my,508.7000,489.1900,3.835,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,rhb,RHB,MCA Precious Metals (Gold),rates.my,510.0000,480.5000,5.784,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,bank-islam,Bank Islam,Gold Account-i (BIGA-i),rates.my,518.9600,493.9900,4.812,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,maybank-miga-i,Maybank,Islamic Gold Account-i (MIGA-i),rates.my,520.5100,489.6200,5.935,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,bsn,BSN,MyGold Account-i,rates.my,522.5000,494.9800,5.267,"14 Dec 2026, 6:02 PM MYT",false,false,2026-12-14 18:02,stale
+2026-12-14 22:00,overnight,mbsb-bank,MBSB Bank,PrimeGold-i,rates.my,525.6300,497.2500,5.399,"14 Dec 2026, 6:02 PM MYT",true,false,2026-12-14 18:02,estimated
+2026-12-14 22:00,overnight,public-gold,Public Gold,eGold (GAP 24K),rates.my,536.0000,497.2500,7.229,"14 Dec 2026, 6:02 PM MYT",true,false,2026-12-14 18:02,estimated
