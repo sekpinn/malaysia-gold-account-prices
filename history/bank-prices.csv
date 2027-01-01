@@ -1310,3 +1310,16 @@ run_at_myt,session,key,provider,product,source,bank_sells_rm_g,bank_buys_rm_g,sp
 2026-12-31 22:00,overnight,bsn,BSN,MyGold Account-i,rates.my,496.6800,470.4000,5.291,"31 Dec 2026, 6:01 PM MYT",false,false,2026-12-31 18:01,stale
 2026-12-31 22:00,overnight,maybank-miga-i,Maybank,Islamic Gold Account-i (MIGA-i),rates.my,497.1000,465.5400,6.349,"31 Dec 2026, 6:01 PM MYT",false,false,2026-12-31 18:01,stale
 2026-12-31 22:00,overnight,public-gold,Public Gold,eGold (GAP 24K),rates.my,519.0000,478.5500,7.794,"31 Dec 2026, 6:01 PM MYT",true,false,2026-12-31 18:01,estimated
+2027-01-01 11:35,am,rhb,RHB,MCA Precious Metals (Paper Gold),official,496.0299,465.8717,6.080,"11:00:06 AM, 01 JAN 2027",false,false,2027-01-01 11:00,used
+2027-01-01 11:35,am,rhb-igold,RHB,CMMCA-i Gold Investment (iGold),official,506.6700,478.3200,5.595,"08:30:01 AM, 01 Jan 2027",false,false,2027-01-01 08:30,used
+2027-01-01 11:35,am,hsbc,HSBC,Gold Account (branch only),official,481.3997,462.5213,3.922,31/12/2026,false,false,2026-12-31,stale
+2027-01-01 11:35,am,uob,UOB,Gold Investment Account (GIA),rates.my,483.9300,477.4300,1.343,"1 Jan 2027, 11:20 AM MYT",true,false,2027-01-01 11:20,estimated
+2027-01-01 11:35,am,cimb,CIMB,e-Gold Investment Account (eGIA),rates.my,484.6300,475.2300,1.940,"1 Jan 2027, 11:20 AM MYT",true,false,2027-01-01 11:20,estimated
+2027-01-01 11:35,am,maybank,Maybank,Gold Investment Account (GIA),rates.my,489.2000,469.7800,3.970,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,public-bank,Public Bank,Gold Investment Account,rates.my,490.6700,471.9200,3.821,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,bank-islam,Bank Islam,Gold Account-i (BIGA-i),rates.my,494.8900,470.0400,5.021,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,rhb,RHB,MCA Precious Metals (Gold),rates.my,496.0300,465.8700,6.080,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,agrees
+2027-01-01 11:35,am,bsn,BSN,MyGold Account-i,rates.my,496.6800,470.4000,5.291,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,maybank-miga-i,Maybank,Islamic Gold Account-i (MIGA-i),rates.my,497.1000,465.5400,6.349,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,mbsb-bank,MBSB Bank,PrimeGold-i,rates.my,498.3800,480.7200,3.543,"1 Jan 2027, 11:20 AM MYT",false,false,2027-01-01 11:20,used
+2027-01-01 11:35,am,public-gold,Public Gold,eGold (GAP 24K),rates.my,516.0000,480.6800,6.845,"1 Jan 2027, 11:20 AM MYT",true,false,2027-01-01 11:20,estimated
